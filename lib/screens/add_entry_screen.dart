@@ -5,8 +5,13 @@ import '../models/models.dart';
 
 class AddEntryScreen extends StatefulWidget {
   final bool initialIsIncome;
+  final TransactionItem? existingTransaction;
 
-  const AddEntryScreen({super.key, this.initialIsIncome = false});
+  const AddEntryScreen({
+    super.key,
+    this.initialIsIncome = false,
+    this.existingTransaction,
+  });
 
   @override
   State<AddEntryScreen> createState() => _AddEntryScreenState();
@@ -19,10 +24,21 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
   String? _selectedCategoryId;
   DateTime _selectedDate = DateTime.now();
 
+  bool get _isEditing => widget.existingTransaction != null;
+
   @override
   void initState() {
     super.initState();
-    _isIncome = widget.initialIsIncome;
+    final tx = widget.existingTransaction;
+    if (tx != null) {
+      _isIncome = tx.type == TransactionType.income;
+      _amountController.text = tx.amount.toStringAsFixed(0);
+      _noteController.text = tx.note;
+      _selectedCategoryId = tx.type == TransactionType.expense ? tx.categoryId : null;
+      _selectedDate = tx.date;
+    } else {
+      _isIncome = widget.initialIsIncome;
+    }
   }
 
   @override
@@ -49,7 +65,32 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
     final provider = context.read<ExpenseProvider>();
     final note = _noteController.text.trim();
 
-    if (_isIncome) {
+    if (_isEditing) {
+      final tx = widget.existingTransaction!;
+      final categoryId = _isIncome
+          ? 'income'
+          : (_selectedCategoryId ?? (provider.categories.isNotEmpty ? provider.categories.first.id : 'other'));
+      final category = provider.categories.firstWhere(
+        (c) => c.id == categoryId,
+        orElse: () => ExpenseCategory(
+          id: categoryId,
+          name: 'Chi tiêu',
+          iconName: 'category',
+          color: Colors.teal,
+          description: '',
+        ),
+      );
+
+      provider.updateTransaction(
+        id: tx.id,
+        amount: amount,
+        type: _isIncome ? TransactionType.income : TransactionType.expense,
+        categoryId: _isIncome ? 'income' : category.id,
+        categoryName: _isIncome ? 'Thu nhập' : category.name,
+        note: _isIncome && note.isEmpty ? 'Thu nhập' : note,
+        date: _selectedDate,
+      );
+    } else if (_isIncome) {
       provider.addIncome(
         amount: amount,
         note: note.isEmpty ? 'Thu nhập' : note,
@@ -80,7 +121,11 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(_isIncome ? 'Đã thêm thu nhập thành công!' : 'Đã thêm chi tiêu thành công!'),
+        content: Text(
+          _isEditing
+              ? 'Đã cập nhật giao dịch thành công!'
+              : (_isIncome ? 'Đã thêm thu nhập thành công!' : 'Đã thêm chi tiêu thành công!'),
+        ),
         backgroundColor: const Color(0xFF223B20),
       ),
     );
@@ -133,7 +178,9 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
               ),
             ),
             Text(
-              _isIncome ? 'Thêm Khoản Thu Nhập' : 'Thêm Khoản Chi Tiêu',
+              _isEditing
+                  ? 'Chỉnh Sửa Giao Dịch'
+                  : (_isIncome ? 'Thêm Khoản Thu Nhập' : 'Thêm Khoản Chi Tiêu'),
               style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,

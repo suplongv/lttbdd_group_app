@@ -472,61 +472,72 @@ class HomeScreen extends StatelessWidget {
                           ),
                         );
                       },
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.grey.shade200),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: isIncome
-                                    ? const Color(0xFF85DCBA).withOpacity(0.2)
-                                    : const Color(0xFFE27D60).withOpacity(0.15),
-                                shape: BoxShape.circle,
+                      child: InkWell(
+                        onTap: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (ctx) => AddEntryScreen(existingTransaction: tx),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: Colors.grey.shade200),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: isIncome
+                                      ? const Color(0xFF85DCBA).withOpacity(0.2)
+                                      : const Color(0xFFE27D60).withOpacity(0.15),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  isIncome ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
+                                  color: isIncome ? const Color(0xFF2E7D32) : const Color(0xFFD32F2F),
+                                  size: 18,
+                                ),
                               ),
-                              child: Icon(
-                                isIncome ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
-                                color: isIncome ? const Color(0xFF2E7D32) : const Color(0xFFD32F2F),
-                                size: 18,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    tx.subcategory ?? tx.categoryName,
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                                  ),
-                                  if (tx.note.isNotEmpty)
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
                                     Text(
-                                      tx.note,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                      tx.subcategory ?? tx.categoryName,
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                                     ),
-                                  Text(
-                                    formatTransactionDate(tx.date),
-                                    style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
-                                  ),
-                                ],
+                                    if (tx.note.isNotEmpty)
+                                      Text(
+                                        tx.note,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                      ),
+                                    Text(
+                                      formatTransactionDate(tx.date),
+                                      style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            Text(
-                              '${isIncome ? '+' : '-'}${formatVND(tx.amount)}',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                                color: isIncome ? const Color(0xFF2E7D32) : const Color(0xFFD32F2F),
+                              Text(
+                                '${isIncome ? '+' : '-'}${formatVND(tx.amount)}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: isIncome ? const Color(0xFF2E7D32) : const Color(0xFFD32F2F),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     );

@@ -14,6 +14,7 @@ class TransactionItem {
   final TransactionType type;
   final DateTime date;
   final String note;
+  final String? savingsGoalId;
 
   TransactionItem({
     required this.id,
@@ -24,7 +25,32 @@ class TransactionItem {
     required this.type,
     required this.date,
     this.note = '',
+    this.savingsGoalId,
   });
+
+  TransactionItem copyWith({
+    String? id,
+    String? categoryId,
+    String? categoryName,
+    String? subcategory,
+    double? amount,
+    TransactionType? type,
+    DateTime? date,
+    String? note,
+    String? savingsGoalId,
+  }) {
+    return TransactionItem(
+      id: id ?? this.id,
+      categoryId: categoryId ?? this.categoryId,
+      categoryName: categoryName ?? this.categoryName,
+      subcategory: subcategory ?? this.subcategory,
+      amount: amount ?? this.amount,
+      type: type ?? this.type,
+      date: date ?? this.date,
+      note: note ?? this.note,
+      savingsGoalId: savingsGoalId ?? this.savingsGoalId,
+    );
+  }
 }
 
 class ExpenseCategory {

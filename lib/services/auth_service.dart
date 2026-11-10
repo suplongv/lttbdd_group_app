@@ -2,13 +2,13 @@ import 'dart:async';
 import '../models/user_model.dart';
 
 /// Dịch vụ Xác thực người dùng (AuthService).
-/// 
+///
 /// Thiết kế mô phỏng chuẩn giao tiếp của Firebase Authentication:
 /// - signInWithEmailAndPassword
 /// - createUserWithEmailAndPassword
 /// - signOut
 /// - sendPasswordResetEmail
-/// 
+///
 /// Khi bạn đã cấu hình Firebase Console xong và thêm thư viện `firebase_auth`,
 /// bạn chỉ cần thay thế phần xử lý bên trong bằng `FirebaseAuth.instance.*`.
 class AuthService {
@@ -44,12 +44,10 @@ class AuthService {
   AppUser? get currentUser => _currentUser;
   Stream<AppUser?> get authStateChanges => _authStateController.stream;
 
-  /// Đăng nhập bằng Email và Mật khẩu
   Future<AppUser> signInWithEmailAndPassword({
     required String email,
     required String password,
   }) async {
-    // Giả lập độ trễ mạng như Firebase
     await Future.delayed(const Duration(milliseconds: 600));
 
     final normalizedEmail = email.trim().toLowerCase();
@@ -68,7 +66,6 @@ class AuthService {
     return _currentUser!;
   }
 
-  /// Đăng ký tài khoản mới bằng Email và Mật khẩu
   Future<AppUser> createUserWithEmailAndPassword({
     required String email,
     required String password,
@@ -89,7 +86,8 @@ class AuthService {
     final newUser = AppUser(
       uid: 'user_${DateTime.now().millisecondsSinceEpoch}',
       email: normalizedEmail,
-      displayName: displayName.trim().isEmpty ? 'Người dùng mới' : displayName.trim(),
+      displayName:
+          displayName.trim().isEmpty ? 'Người dùng mới' : displayName.trim(),
       createdAt: DateTime.now(),
     );
 

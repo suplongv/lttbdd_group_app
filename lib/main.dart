@@ -24,7 +24,14 @@ class ExpensePlannerApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => ExpenseProvider()),
+        ChangeNotifierProxyProvider<AuthProvider, ExpenseProvider>(
+          create: (_) => ExpenseProvider(),
+          update: (_, auth, expenseProvider) {
+            final provider = expenseProvider ?? ExpenseProvider();
+            provider.setCurrentUser(auth.user?.uid);
+            return provider;
+          },
+        ),
       ],
       child: MaterialApp(
         title: 'Sổ Chi Tiêu & Quỹ Tiết Kiệm Thông Minh',
