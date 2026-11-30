@@ -1,59 +1,54 @@
 import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart' as fb;
+import 'package:google_sign_in/google_sign_in.dart';
 import '../models/user_model.dart';
 
-/// Dịch vụ Xác thực người dùng (AuthService).
 class AuthService {
   static final AuthService _instance = AuthService._internal();
   factory AuthService() => _instance;
   AuthService._internal();
 
-  final Map<String, _StoredUser> _users = {
-    'demo@gmail.com': _StoredUser(
-      password: 'password123',
-      user: AppUser(
-        uid: 'user_demo_01',
-        email: 'demo@gmail.com',
-        displayName: 'Nguyễn Văn A',
-        createdAt: DateTime.now().subtract(const Duration(days: 30)),
-      ),
-    ),
-    'admin@sochitieu.vn': _StoredUser(
-      password: 'password123',
-      user: AppUser(
-        uid: 'user_admin_01',
-        email: 'admin@sochitieu.vn',
-        displayName: 'Chủ Quỹ Thông Thái',
-        createdAt: DateTime.now().subtract(const Duration(days: 60)),
-      ),
-    ),
-  };
+  final fb.FirebaseAuth _firebaseAuth = fb.FirebaseAuth.instance;
 
-  AppUser? _currentUser;
-  final _authStateController = StreamController<AppUser?>.broadcast();
+  AppUser? _mapFirebaseUser(fb.User? user) {
+    if (user == null) return null;
+    return AppUser(
+      uid: user.uid,
+      email: user.email ?? '',
+      displayName: (user.displayName != null && user.displayName!.isNotEmpty)
+          ? user.displayName!
+          : 'Người dùng',
+      createdAt: user.metadata.creationTime ?? DateTime.now(),
+    );
+  }
 
-  AppUser? get currentUser => _currentUser;
-  Stream<AppUser?> get authStateChanges => _authStateController.stream;
+  AppUser? get currentUser => _mapFirebaseUser(_firebaseAuth.currentUser);
+
+  Stream<AppUser?> get authStateChanges {
+    return _firebaseAuth.authStateChanges().map(_mapFirebaseUser);
+  }
 
   Future<AppUser> signInWithEmailAndPassword({
     required String email,
     required String password,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 450));
+    try {
+      final credential = await _firebaseAuth.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password.trim(),
+      );
 
-    final normalizedEmail = email.trim().toLowerCase();
-    final stored = _users[normalizedEmail];
-
-    if (stored == null) {
-      throw AuthException('Không tìm thấy tài khoản với thông tin này.');
+      final user = _mapFirebaseUser(credential.user);
+      if (user == null) {
+        throw AuthException('Không lấy được dữ liệu tài khoản sau khi đăng nhập.');
+      }
+      return user;
+    } on fb.FirebaseAuthException catch (e) {
+      throw AuthException(_handleFirebaseAuthError(e));
+    } catch (e) {
+      if (e is AuthException) rethrow;
+      throw AuthException('Đã xảy ra lỗi không xác định. Vui lòng thử lại.');
     }
-
-    if (stored.password != password) {
-      throw AuthException('Mật khẩu không chính xác. Vui lòng thử lại.');
-    }
-
-    _currentUser = stored.user;
-    _authStateController.add(_currentUser);
-    return _currentUser!;
   }
 
   Future<AppUser> createUserWithEmailAndPassword({
@@ -61,71 +56,150 @@ class AuthService {
     required String password,
     required String displayName,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 550));
+    try {
+      final credential = await _firebaseAuth.createUserWithEmailAndPassword(
+        email: email.trim(),
+        password: password.trim(),
+      );
 
-    final normalizedEmail = email.trim().toLowerCase();
+      final fbUser = credential.user;
+      if (fbUser == null) {
+        throw AuthException('Đăng ký không thành công.');
+      }
 
-    if (_users.containsKey(normalizedEmail)) {
-      throw AuthException('Tài khoản này đã tồn tại.');
+      final trimmedName = displayName.trim().isEmpty ? 'Người dùng mới' : displayName.trim();
+      await fbUser.updateDisplayName(trimmedName);
+      await fbUser.reload();
+
+      final updatedUser = _firebaseAuth.currentUser;
+      return _mapFirebaseUser(updatedUser)!;
+    } on fb.FirebaseAuthException catch (e) {
+      throw AuthException(_handleFirebaseAuthError(e));
+    } catch (e) {
+      if (e is AuthException) rethrow;
+      throw AuthException('Đã xảy ra lỗi không xác định. Vui lòng thử lại.');
     }
-
-    if (password.length < 6) {
-      throw AuthException('Mật khẩu phải có độ dài ít nhất 6 ký tự.');
-    }
-
-    final newUser = AppUser(
-      uid: 'user_${DateTime.now().millisecondsSinceEpoch}',
-      email: normalizedEmail,
-      displayName: displayName.trim().isEmpty ? 'Người dùng mới' : displayName.trim(),
-      createdAt: DateTime.now(),
-    );
-
-    _users[normalizedEmail] = _StoredUser(
-      password: password,
-      user: newUser,
-    );
-
-    _currentUser = newUser;
-    _authStateController.add(_currentUser);
-    return newUser;
   }
 
   Future<AppUser?> updateDisplayName(String displayName) async {
-    if (_currentUser == null) return null;
-    final trimmed = displayName.trim();
-    if (trimmed.isEmpty) return _currentUser;
+    final fbUser = _firebaseAuth.currentUser;
+    if (fbUser == null) return null;
 
-    final updated = _currentUser!.copyWith(displayName: trimmed);
-    _currentUser = updated;
-    final existing = _users[updated.email];
-    if (existing != null) {
-      _users[updated.email] = _StoredUser(password: existing.password, user: updated);
+    final trimmed = displayName.trim();
+    if (trimmed.isEmpty) return currentUser;
+
+    try {
+      await fbUser.updateDisplayName(trimmed);
+      await fbUser.reload();
+      return _mapFirebaseUser(_firebaseAuth.currentUser);
+    } on fb.FirebaseAuthException catch (e) {
+      throw AuthException(_handleFirebaseAuthError(e));
     }
-    _authStateController.add(_currentUser);
-    return _currentUser;
   }
 
   Future<void> sendPasswordResetEmail({required String email}) async {
-    await Future.delayed(const Duration(milliseconds: 400));
-    final normalizedEmail = email.trim().toLowerCase();
+    try {
+      await _firebaseAuth.sendPasswordResetEmail(email: email.trim());
+    } on fb.FirebaseAuthException catch (e) {
+      throw AuthException(_handleFirebaseAuthError(e));
+    }
+  }
 
-    if (!_users.containsKey(normalizedEmail)) {
-      throw AuthException('Không tìm thấy tài khoản với email này.');
+  Future<void> verifyPhoneNumber({
+    required String phoneNumber,
+    required Function(String verificationId) onCodeSent,
+    required Function(String error) onError,
+  }) async {
+    await _firebaseAuth.verifyPhoneNumber(
+      phoneNumber: phoneNumber,
+      verificationCompleted: (fb.PhoneAuthCredential credential) async {
+        await _firebaseAuth.signInWithCredential(credential);
+      },
+      verificationFailed: (fb.FirebaseAuthException e) {
+        onError(_handleFirebaseAuthError(e));
+      },
+      codeSent: (String verificationId, int? resendToken) {
+        onCodeSent(verificationId);
+      },
+      codeAutoRetrievalTimeout: (String verificationId) {},
+    );
+  }
+
+  Future<AppUser> signInWithOtp({
+    required String verificationId,
+    required String smsCode,
+  }) async {
+    try {
+      final credential = fb.PhoneAuthProvider.credential(
+        verificationId: verificationId,
+        smsCode: smsCode,
+      );
+      final userCredential = await _firebaseAuth.signInWithCredential(credential);
+      final user = userCredential.user;
+      if (user == null) throw AuthException('Đăng nhập thất bại.');
+      return _mapFirebaseUser(user)!;
+    } on fb.FirebaseAuthException catch (e) {
+      throw AuthException(_handleFirebaseAuthError(e));
+    }
+  }
+
+  Future<AppUser> signInWithGoogle() async {
+    try {
+      if (GoogleSignIn.instance.supportsAuthenticate()) {
+        await GoogleSignIn.instance.initialize();
+        final GoogleSignInAccount account = await GoogleSignIn.instance.authenticate();
+
+        final GoogleSignInAuthentication googleAuth = account.authentication;
+        final fb.OAuthCredential credential = fb.GoogleAuthProvider.credential(
+          idToken: googleAuth.idToken,
+        );
+
+        final userCredential = await _firebaseAuth.signInWithCredential(credential);
+        final user = userCredential.user;
+        if (user == null) {
+          throw AuthException('Đăng nhập Google thất bại.');
+        }
+
+        return _mapFirebaseUser(user)!;
+      } else {
+        throw AuthException('Nền tảng này hiện chưa hỗ trợ Đăng nhập bằng Google.');
+      }
+    } on fb.FirebaseAuthException catch (e) {
+      throw AuthException(_handleFirebaseAuthError(e));
+    } catch (e) {
+      if (e is AuthException) rethrow;
+      throw AuthException('Đã xảy ra lỗi khi đăng nhập Google: ${e.toString()}');
     }
   }
 
   Future<void> signOut() async {
-    await Future.delayed(const Duration(milliseconds: 250));
-    _currentUser = null;
-    _authStateController.add(null);
+    await _firebaseAuth.signOut();
   }
-}
 
-class _StoredUser {
-  final String password;
-  final AppUser user;
-
-  _StoredUser({required this.password, required this.user});
+  String _handleFirebaseAuthError(fb.FirebaseAuthException e) {
+    switch (e.code) {
+      case 'user-not-found':
+      case 'wrong-password':
+      case 'invalid-credential':
+        return 'Email hoặc mật khẩu không chính xác.';
+      case 'email-already-in-use':
+        return 'Địa chỉ email này đã được sử dụng bởi một tài khoản khác.';
+      case 'invalid-email':
+        return 'Địa chỉ email không đúng định dạng.';
+      case 'weak-password':
+        return 'Mật khẩu quá yếu. Vui lòng sử dụng mật khẩu có ít nhất 6 ký tự.';
+      case 'user-disabled':
+        return 'Tài khoản này đã bị khóa hoặc vô hiệu hóa.';
+      case 'too-many-requests':
+        return 'Quá nhiều yêu cầu không thành công. Vui lòng thử lại sau ít phút.';
+      case 'operation-not-allowed':
+        return 'Phương thức đăng nhập này chưa được kích hoạt trên Firebase Console.';
+      case 'network-request-failed':
+        return 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại kết nối mạng.';
+      default:
+        return e.message ?? 'Đã xảy ra lỗi khi xác thực (${e.code}).';
+    }
+  }
 }
 
 class AuthException implements Exception {

@@ -60,6 +60,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  Future<void> _handleGoogleSignIn() async {
+    final authProvider = context.read<AuthProvider>();
+    final success = await authProvider.signInWithGoogle();
+
+    if (!mounted) return;
+
+    if (success) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đăng ký / Đăng nhập Google thành công!'),
+          backgroundColor: AppColors.darkGreen,
+        ),
+      );
+    } else if (authProvider.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(authProvider.errorMessage!),
+          backgroundColor: AppColors.expenseRed,
+        ),
+      );
+    }
+  }
+
   InputDecoration _pillInputDecoration({
     required String hintText,
     required IconData prefixIcon,
@@ -149,17 +173,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Email hoặc số điện thoại
+                  // Email
                   TextFormField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
                     decoration: _pillInputDecoration(
-                      hintText: 'Email hoặc số điện thoại',
+                      hintText: 'Địa chỉ Email',
                       prefixIcon: Icons.mail_outline_rounded,
                     ),
                     validator: (val) {
                       if (val == null || val.trim().isEmpty) {
-                        return 'Vui lòng nhập email hoặc số điện thoại';
+                        return 'Vui lòng nhập email';
+                      }
+                      if (!val.contains('@')) {
+                        return 'Email không hợp lệ';
                       }
                       return null;
                     },
@@ -230,7 +257,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Nút Đăng ký
+                  // Nút Đăng ký Email
                   SizedBox(
                     height: 50,
                     child: ElevatedButton(
@@ -244,18 +271,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       child: authProvider.isLoading
                           ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
-                            )
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                      )
                           : const Text(
-                              'Đăng ký',
-                              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-                            ),
+                        'Đăng ký',
+                        style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
 
+                  // Dải phân cách "Hoặc"
                   Row(
                     children: [
                       Expanded(child: Divider(color: AppColors.dividerColor.withValues(alpha: 0.7))),
@@ -269,7 +297,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       Expanded(child: Divider(color: AppColors.dividerColor.withValues(alpha: 0.7))),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
+
+                  // Nút Đăng ký / Tiếp tục với Google dùng CustomPaint Logo
+                  SizedBox(
+                    height: 50,
+                    child: OutlinedButton(
+                      onPressed: authProvider.isLoading ? null : _handleGoogleSignIn,
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: AppColors.authInputFill,
+                        foregroundColor: AppColors.darkGreen,
+                        side: const BorderSide(color: AppColors.authInputBorder, width: 1.1),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(28),
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _GoogleGLogo(size: 20),
+                          SizedBox(width: 10),
+                          Text(
+                            'Tiếp tục với Google',
+                            style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 18),
 
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -301,3 +358,85 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 }
 
+class _GoogleGLogo extends StatelessWidget {
+  final double size;
+  const _GoogleGLogo({this.size = 20});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _GoogleGLogoPainter(),
+      ),
+    );
+  }
+}
+
+class _GoogleGLogoPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double scale = size.width / 24.0;
+    canvas.save();
+    canvas.scale(scale, scale);
+
+    // 1. Đỏ (Cung trên)
+    final Paint redPaint = Paint()..color = const Color(0xFFEA4335);
+    final Path redPath = Path()
+      ..moveTo(12.0, 5.0)
+      ..cubicTo(14.86, 5.0, 17.15, 6.04, 18.81, 7.55)
+      ..lineTo(22.18, 4.18)
+      ..cubicTo(19.5, 1.68, 16.07, 0.0, 12.0, 0.0)
+      ..cubicTo(7.33, 0.0, 3.27, 2.68, 1.25, 6.6)
+      ..lineTo(5.17, 9.64)
+      ..cubicTo(6.12, 6.94, 8.81, 5.0, 12.0, 5.0)
+      ..close();
+    canvas.drawPath(redPath, redPaint);
+
+    // 2. Xanh dương (Thanh ngang và cung bên phải)
+    final Paint bluePaint = Paint()..color = const Color(0xFF4285F4);
+    final Path bluePath = Path()
+      ..moveTo(23.49, 12.27)
+      ..cubicTo(23.49, 11.48, 23.41, 10.73, 23.3, 10.0)
+      ..lineTo(12.0, 10.0)
+      ..lineTo(12.0, 14.51)
+      ..lineTo(18.47, 14.51)
+      ..cubicTo(18.18, 15.99, 17.31, 17.24, 16.0, 18.12)
+      ..lineTo(19.83, 21.09)
+      ..cubicTo(22.07, 19.02, 23.49, 15.92, 23.49, 12.27)
+      ..close();
+    canvas.drawPath(bluePath, bluePaint);
+
+    // 3. Xanh lá (Cung dưới)
+    final Paint greenPaint = Paint()..color = const Color(0xFF34A853);
+    final Path greenPath = Path()
+      ..moveTo(12.0, 24.0)
+      ..cubicTo(15.89, 24.0, 19.16, 22.71, 21.48, 20.58)
+      ..lineTo(17.65, 17.61)
+      ..cubicTo(16.27, 18.54, 14.34, 19.0, 12.0, 19.0)
+      ..cubicTo(8.81, 19.0, 6.12, 17.06, 5.16, 14.36)
+      ..lineTo(1.24, 17.41)
+      ..cubicTo(3.25, 21.32, 7.31, 24.0, 12.0, 24.0)
+      ..close();
+    canvas.drawPath(greenPath, greenPaint);
+
+    // 4. Vàng (Cung bên trái)
+    final Paint yellowPaint = Paint()..color = const Color(0xFFFBBC05);
+    final Path yellowPath = Path()
+      ..moveTo(5.16, 14.36)
+      ..cubicTo(4.91, 13.62, 4.77, 12.83, 4.77, 12.0)
+      ..cubicTo(4.77, 11.17, 4.91, 10.38, 5.16, 9.64)
+      ..lineTo(1.25, 6.6)
+      ..cubicTo(0.45, 8.21, 0.0, 10.05, 0.0, 12.0)
+      ..cubicTo(0.0, 13.95, 0.45, 15.79, 1.24, 17.41)
+      ..lineTo(5.16, 14.36)
+      ..close();
+    canvas.drawPath(yellowPath, yellowPaint);
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}

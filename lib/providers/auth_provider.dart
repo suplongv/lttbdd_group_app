@@ -9,33 +9,30 @@ class AuthProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
 
-  AuthProvider() {
-    _user = _authService.currentUser;
-  }
-
   AppUser? get user => _user;
   bool get isAuthenticated => _user != null;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
+  AuthProvider() {
+    _authService.authStateChanges.listen((user) {
+      _user = user;
+      notifyListeners();
+    });
+  }
+
   Future<bool> login({required String email, required String password}) async {
     _setLoading(true);
-    _errorMessage = null;
-
     try {
       _user = await _authService.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
+      _errorMessage = null;
       _setLoading(false);
-      notifyListeners();
       return true;
-    } on AuthException catch (e) {
-      _errorMessage = e.message;
-      _setLoading(false);
-      return false;
     } catch (e) {
-      _errorMessage = 'Đã xảy ra lỗi không xác định. Vui lòng thử lại.';
+      _errorMessage = e.toString();
       _setLoading(false);
       return false;
     }
@@ -47,23 +44,88 @@ class AuthProvider extends ChangeNotifier {
     required String displayName,
   }) async {
     _setLoading(true);
-    _errorMessage = null;
-
     try {
       _user = await _authService.createUserWithEmailAndPassword(
         email: email,
         password: password,
         displayName: displayName,
       );
+      _errorMessage = null;
       _setLoading(false);
-      notifyListeners();
       return true;
-    } on AuthException catch (e) {
-      _errorMessage = e.message;
+    } catch (e) {
+      _errorMessage = e.toString();
       _setLoading(false);
       return false;
+    }
+  }
+
+  Future<bool> signInWithGoogle() async {
+    _setLoading(true);
+    try {
+      _user = await _authService.signInWithGoogle();
+      _errorMessage = null;
+      _setLoading(false);
+      return true;
     } catch (e) {
-      _errorMessage = 'Đã xảy ra lỗi không xác định khi đăng ký.';
+      _errorMessage = e.toString();
+      _setLoading(false);
+      return false;
+    }
+  }
+
+  Future<void> verifyPhoneNumber({
+    required String phoneNumber,
+    required Function(String verificationId) onCodeSent,
+  }) async {
+    _setLoading(true);
+    try {
+      await _authService.verifyPhoneNumber(
+        phoneNumber: phoneNumber,
+        onCodeSent: (verId) {
+          _setLoading(false);
+          onCodeSent(verId);
+        },
+        onError: (err) {
+          _errorMessage = err;
+          _setLoading(false);
+        },
+      );
+    } catch (e) {
+      _errorMessage = e.toString();
+      _setLoading(false);
+    }
+  }
+
+  Future<bool> signInWithOtp({
+    required String verificationId,
+    required String smsCode,
+  }) async {
+    _setLoading(true);
+    try {
+      _user = await _authService.signInWithOtp(
+        verificationId: verificationId,
+        smsCode: smsCode,
+      );
+      _errorMessage = null;
+      _setLoading(false);
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString();
+      _setLoading(false);
+      return false;
+    }
+  }
+
+  Future<bool> resetPassword({required String email}) async {
+    _setLoading(true);
+    try {
+      await _authService.sendPasswordResetEmail(email: email);
+      _errorMessage = null;
+      _setLoading(false);
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString();
       _setLoading(false);
       return false;
     }
@@ -77,40 +139,14 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> resetPassword({required String email}) async {
-    _setLoading(true);
-    _errorMessage = null;
-
-    try {
-      await _authService.sendPasswordResetEmail(email: email);
-      _setLoading(false);
-      return true;
-    } on AuthException catch (e) {
-      _errorMessage = e.message;
-      _setLoading(false);
-      return false;
-    } catch (e) {
-      _errorMessage = 'Không thể gửi email đặt lại mật khẩu.';
-      _setLoading(false);
-      return false;
-    }
-  }
-
   Future<void> logout() async {
-    _setLoading(true);
     await _authService.signOut();
     _user = null;
-    _setLoading(false);
     notifyListeners();
   }
 
-  void clearError() {
-    _errorMessage = null;
-    notifyListeners();
-  }
-
-  void _setLoading(bool val) {
-    _isLoading = val;
+  void _setLoading(bool value) {
+    _isLoading = value;
     notifyListeners();
   }
 }
