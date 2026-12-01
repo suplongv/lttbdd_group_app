@@ -31,6 +31,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     String format,
     List<TransactionItem> transactions,
     List<SavingsGoal> savingsGoals,
+    List<MonthlyAccumulationSummary> monthlySummaries,
     double totalIncome,
     double totalExpense,
   ) async {
@@ -46,6 +47,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         savedPath = await ExportService().exportPdf(
           transactions: transactions,
           savingsGoals: savingsGoals,
+          monthlySummaries: monthlySummaries,
           totalIncome: totalIncome,
           totalExpense: totalExpense,
           periodLabel: periodLabel,
@@ -76,6 +78,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ExpenseProvider>();
+    final monthlySummaries = provider.monthlySummaries;
     final filteredTransactions = _selectedMonth == null
         ? provider.transactions
         : provider.transactions
@@ -131,6 +134,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               value,
               filteredTransactions,
               provider.savingsGoals,
+              monthlySummaries,
               totalIncome,
               totalExpense,
             ),
@@ -306,7 +310,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       Container(width: 1, height: 32, color: Colors.grey.shade200),
                       _buildStatColumn('Tổng chi', formatVND(totalExpense), const Color(0xFFD32F2F)),
                       Container(width: 1, height: 32, color: Colors.grey.shade200),
-                      _buildStatColumn('Chênh lệch', formatVND(balance), const Color(0xFF223B20)),
+                      _buildStatColumn('Tích lũy', formatVND(balance), const Color(0xFF223B20)),
                     ],
                   ),
                 ],
@@ -315,7 +319,96 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
             const SizedBox(height: 20),
 
-            // 2. Cashflow Bar Chart
+            // 2. Bảng cộng dồn tích lũy qua các tháng
+            if (monthlySummaries.isNotEmpty) ...[
+              const Text(
+                'Bảng cộng dồn tích lũy qua các tháng',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF223B20),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: Text('Tháng', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
+                        ),
+                        Expanded(
+                          flex: 3,
+                          child: Text('Thu đầu tháng', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
+                        ),
+                        Expanded(
+                          flex: 3,
+                          child: Text('Đã chi', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
+                        ),
+                        Expanded(
+                          flex: 3,
+                          child: Text('Cộng dồn', textAlign: TextAlign.end, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 14),
+                    ...monthlySummaries.map((m) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                m.monthLabel,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                formatVND(m.totalIncome),
+                                style: const TextStyle(fontSize: 11, color: Color(0xFF2E7D32)),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                formatVND(m.totalExpense),
+                                style: const TextStyle(fontSize: 11, color: Color(0xFFD32F2F)),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                formatVND(m.cumulativeTotal),
+                                textAlign: TextAlign.end,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF223B20),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+
+            // 3. Cashflow Bar Chart
             if (totalIncome > 0 || totalExpense > 0) ...[
               const Text(
                 'Biểu đồ Thu - Chi',
@@ -347,7 +440,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         sideTitles: SideTitles(
                           showTitles: true,
                           getTitlesWidget: (value, meta) {
-                            const labels = ['Thu nhập', 'Chi tiêu', 'Chênh lệch'];
+                            const labels = ['Thu nhập', 'Chi tiêu', 'Tích lũy'];
                             final idx = value.toInt();
                             if (idx < 0 || idx >= labels.length) {
                               return const SizedBox.shrink();
@@ -404,7 +497,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               const SizedBox(height: 20),
             ],
 
-            // 3. Spending Breakdown by Category + Donut Chart
+            // 4. Spending Breakdown by Category + Donut Chart
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -579,7 +672,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
             const SizedBox(height: 24),
 
-            // 4. Financial Advice Card
+            // 5. Financial Advice Card
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
@@ -607,8 +700,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '• Áp dụng quy tắc 50/30/20: 50% chi tiêu thiết yếu, 30% cho sở thích & linh hoạt, 20% tích lũy quỹ dự phòng.\n'
-                    '• Luôn ưu tiên nạp đầy Quỹ Khẩn Cấp (3-6 tháng chi tiêu cơ bản) trước khi đầu tư mạo hiểm.',
+                    '• Nhập tổng thu nhập vào đầu mỗi tháng và ghi lại toàn bộ chi tiêu để cuối tháng nhìn rõ khoản tích lũy thực tế.\n'
+                    '• Duy trì số dư cuối tháng dương liên tục giúp quỹ tích lũy cộng dồn tăng trưởng bền vững.',
                     style: TextStyle(fontSize: 13, color: Colors.grey.shade800, height: 1.4),
                   ),
                 ],

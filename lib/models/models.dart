@@ -22,6 +22,28 @@ enum TransactionType {
   expense,
 }
 
+class MonthlyAccumulationSummary {
+  final int year;
+  final int month;
+  final double totalIncome;
+  final double totalExpense;
+  final double previousCumulative;
+  final bool isCurrentMonth;
+
+  MonthlyAccumulationSummary({
+    required this.year,
+    required this.month,
+    required this.totalIncome,
+    required this.totalExpense,
+    required this.previousCumulative,
+    required this.isCurrentMonth,
+  });
+
+  double get monthlyNet => totalIncome - totalExpense;
+  double get cumulativeTotal => previousCumulative + monthlyNet;
+  String get monthLabel => '${month.toString().padLeft(2, '0')}/$year';
+}
+
 class TransactionItem {
   final String id;
   final String categoryId;
@@ -211,9 +233,11 @@ class SavingsGoal {
     this.note = '',
   });
 
-  double get progressPercentage {
-    if (targetAmount <= 0) return 0;
-    final pct = (currentAmount / targetAmount) * 100;
+  double get progressPercentage => progressForAmount(currentAmount);
+
+  double progressForAmount(double accumulatedAmount) {
+    if (targetAmount <= 0 || accumulatedAmount <= 0) return 0;
+    final pct = (accumulatedAmount / targetAmount) * 100;
     return pct > 100 ? 100 : pct;
   }
 

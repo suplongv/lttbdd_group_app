@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/models.dart';
@@ -7,23 +8,68 @@ import '../providers/reminder_provider.dart';
 import '../services/export_service.dart';
 import '../utils/formatters.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
-  void _showDepositDialog(BuildContext context, ExpenseProvider provider, SavingsGoal goal) {
-    final controller = TextEditingController();
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  late DateTime _lookupMonth;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _lookupMonth = DateTime(now.year, now.month);
+  }
+
+  void _shiftLookupMonth(int delta) {
+    setState(() {
+      _lookupMonth = DateTime(_lookupMonth.year, _lookupMonth.month + delta);
+    });
+  }
+
+  void _showMonthlyIncomeDialog(
+    BuildContext context,
+    ExpenseProvider provider,
+    int year,
+    int month,
+  ) {
+    final existing = provider.getPrimaryMonthlyIncome(year, month);
+    final controller = TextEditingController(
+      text: existing > 0 ? existing.toStringAsFixed(0) : '',
+    );
+    final label = '${month.toString().padLeft(2, '0')}/$year';
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Nạp tiền: ${goal.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Số tiền muốn nạp (₫)',
-            border: OutlineInputBorder(),
-          ),
+        title: Text(
+          'Nhập thu nhập đầu tháng $label',
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Cuối tháng hệ thống tự lấy số thu nhập này trừ tổng chi tiêu trong tháng và cộng dồn với các tháng trước.',
+              style: TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              keyboardType: TextInputType.number,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Tổng thu nhập đầu tháng (₫)',
+                hintText: 'VD: 18000000',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Hủy')),
@@ -33,71 +79,21 @@ class ProfileScreen extends StatelessWidget {
               foregroundColor: Colors.white,
             ),
             onPressed: () {
-              final amt = double.tryParse(controller.text.trim().replaceAll(',', '').replaceAll('.', ''));
+              final amt = double.tryParse(
+                controller.text.trim().replaceAll(',', '').replaceAll('.', ''),
+              );
               if (amt != null && amt > 0) {
-                provider.depositToSavings(goal.id, amt);
+                provider.setMonthlyIncome(amount: amt, year: year, month: month);
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Đã nạp ${formatVND(amt)} vào ${goal.name}'),
+                    content: Text('Đã cập nhật thu nhập tháng $label: ${formatVND(amt)}'),
                     backgroundColor: const Color(0xFF223B20),
                   ),
                 );
               }
             },
-            child: const Text('Nạp tiền'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showWithdrawDialog(BuildContext context, ExpenseProvider provider, SavingsGoal goal) {
-    final controller = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Rút tiền: ${goal.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          autofocus: true,
-          decoration: InputDecoration(
-            labelText: 'Số tiền muốn rút (₫)',
-            helperText: 'Tối đa: ${formatVND(goal.currentAmount)}',
-            border: const OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Hủy')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.orange.shade800,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () {
-              final amt = double.tryParse(controller.text.trim().replaceAll(',', '').replaceAll('.', ''));
-              if (amt != null && amt > 0) {
-                final withdrawn = provider.withdrawFromSavings(goal.id, amt);
-                Navigator.pop(ctx);
-                if (withdrawn <= 0) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Quỹ "${goal.name}" hiện chưa có số dư để rút.'),
-                      backgroundColor: Colors.redAccent,
-                    ),
-                  );
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Đã rút ${formatVND(withdrawn)} từ ${goal.name}'),
-                      backgroundColor: const Color(0xFF223B20),
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text('Rút tiền'),
+            child: const Text('Lưu thu nhập'),
           ),
         ],
       ),
@@ -110,7 +106,7 @@ class ProfileScreen extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         title: const Text('Xác nhận đặt lại dữ liệu?'),
         content: const Text(
-          'Thao tác này sẽ xóa toàn bộ lịch sử giao dịch và đặt lại các quỹ tiết kiệm về 0.\nBạn có chắc chắn muốn thực hiện?',
+          'Thao tác này sẽ xóa toàn bộ lịch sử thu chi và đưa số tiền tích lũy về 0.\nBạn có chắc chắn muốn thực hiện?',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Hủy')),
@@ -152,7 +148,7 @@ class ProfileScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(
-          isEditing ? 'Chỉnh sửa quỹ tiết kiệm' : 'Thêm quỹ tiết kiệm mới',
+          isEditing ? 'Chỉnh sửa mục tiêu tích lũy' : 'Thêm mục tiêu tích lũy mới',
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         content: SingleChildScrollView(
@@ -162,7 +158,7 @@ class ProfileScreen extends StatelessWidget {
               TextField(
                 controller: nameCtrl,
                 decoration: const InputDecoration(
-                  labelText: 'Tên quỹ tiết kiệm',
+                  labelText: 'Tên mục tiêu',
                   hintText: 'VD: Quỹ mua xe, Quỹ học tập...',
                   border: OutlineInputBorder(),
                 ),
@@ -172,7 +168,7 @@ class ProfileScreen extends StatelessWidget {
                 controller: targetCtrl,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
-                  labelText: 'Mục tiêu tích lũy (₫)',
+                  labelText: 'Số tiền mục tiêu (₫)',
                   hintText: 'VD: 20000000',
                   border: OutlineInputBorder(),
                 ),
@@ -220,14 +216,14 @@ class ProfileScreen extends StatelessWidget {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
-                      isEditing ? 'Đã cập nhật quỹ "$name"' : 'Đã tạo quỹ "$name"',
+                      isEditing ? 'Đã cập nhật mục tiêu "$name"' : 'Đã tạo mục tiêu "$name"',
                     ),
                     backgroundColor: const Color(0xFF223B20),
                   ),
                 );
               }
             },
-            child: Text(isEditing ? 'Lưu' : 'Tạo quỹ'),
+            child: Text(isEditing ? 'Lưu' : 'Tạo mục tiêu'),
           ),
         ],
       ),
@@ -292,6 +288,7 @@ class ProfileScreen extends StatelessWidget {
           savingsGoals: provider.savingsGoals,
           totalIncome: provider.totalIncome,
           totalExpense: provider.totalExpense,
+          monthlySummaries: provider.monthlySummaries,
         );
       }
       messenger.showSnackBar(
@@ -321,11 +318,14 @@ class ProfileScreen extends StatelessWidget {
     final reminderProvider = context.watch<ReminderProvider>();
     final user = authProvider.user;
     final savingsGoals = provider.savingsGoals;
+    final totalAccumulated = provider.totalAccumulatedSavings;
+    final lookupSummary = provider.summaryForMonth(_lookupMonth.year, _lookupMonth.month);
+    final allMonthlySummaries = provider.monthlySummaries;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'Tài Khoản & Quỹ Tiết Kiệm',
+          'Tài Khoản & Tổng Kết Tích Lũy',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Color(0xFF223B20)),
         ),
       ),
@@ -369,7 +369,7 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          user?.email ?? 'Sổ Chi Tiêu & Quỹ Dự Phòng Khẩn Cấp',
+                          user?.email ?? 'Sổ Chi Tiêu & Tích Lũy Cộng Dồn',
                           style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                         ),
                       ],
@@ -381,20 +381,183 @@ class ProfileScreen extends StatelessWidget {
 
             const SizedBox(height: 24),
 
-            // 2. Savings Goals List
+            // 2. Tra cứu tích lũy cộng dồn theo tháng
+            const Text(
+              'Tra cứu tích lũy cộng dồn theo tháng',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF223B20)),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0F4EC),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.chevron_left_rounded, color: Color(0xFF223B20)),
+                              onPressed: () => _shiftLookupMonth(-1),
+                            ),
+                            Text(
+                              'Tháng ${lookupSummary.monthLabel}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                color: Color(0xFF223B20),
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.chevron_right_rounded, color: Color(0xFF223B20)),
+                              onPressed: () => _shiftLookupMonth(1),
+                            ),
+                          ],
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => _showMonthlyIncomeDialog(
+                          context,
+                          provider,
+                          _lookupMonth.year,
+                          _lookupMonth.month,
+                        ),
+                        icon: const Icon(Icons.edit_rounded, size: 15),
+                        label: const Text('Nhập thu nhập'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF223B20),
+                          textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  _buildLookupRow(
+                    'Thu nhập đầu tháng ${lookupSummary.monthLabel}',
+                    formatVND(lookupSummary.totalIncome),
+                    const Color(0xFF2E7D32),
+                  ),
+                  const SizedBox(height: 6),
+                  _buildLookupRow(
+                    'Tổng chi tiêu trong tháng',
+                    '-${formatVND(lookupSummary.totalExpense)}',
+                    const Color(0xFFD32F2F),
+                  ),
+                  const SizedBox(height: 6),
+                  _buildLookupRow(
+                    'Kết quả cuối tháng (Thu - Chi)',
+                    '${lookupSummary.monthlyNet >= 0 ? '+' : ''}${formatVND(lookupSummary.monthlyNet)}',
+                    lookupSummary.monthlyNet >= 0
+                        ? const Color(0xFF2E7D32)
+                        : const Color(0xFFD32F2F),
+                  ),
+                  const SizedBox(height: 6),
+                  _buildLookupRow(
+                    'Cộng dồn các tháng trước',
+                    formatVND(lookupSummary.previousCumulative),
+                    Colors.grey.shade700,
+                  ),
+                  const Divider(height: 18),
+                  _buildLookupRow(
+                    'Tổng tích lũy đến hết T${lookupSummary.monthLabel}',
+                    formatVND(lookupSummary.cumulativeTotal),
+                    const Color(0xFF223B20),
+                    isBold: true,
+                  ),
+                ],
+              ),
+            ),
+
+            if (allMonthlySummaries.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Lịch sử cộng dồn từng tháng',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF223B20)),
+                    ),
+                    const SizedBox(height: 8),
+                    ...allMonthlySummaries.map((m) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                m.isCurrentMonth ? 'T${m.monthLabel} (Nay)' : 'T${m.monthLabel}',
+                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                'Dư: ${m.monthlyNet >= 0 ? '+' : ''}${formatVND(m.monthlyNet)}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: m.monthlyNet >= 0
+                                      ? const Color(0xFF2E7D32)
+                                      : const Color(0xFFD32F2F),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                'Tổng: ${formatVND(m.cumulativeTotal)}',
+                                textAlign: TextAlign.end,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  color: Color(0xFF223B20),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+            ],
+
+            const SizedBox(height: 24),
+
+            // 3. Mục tiêu tích lũy tham chiếu
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Expanded(
                   child: Text(
-                    'Mục tiêu tiết kiệm & Quỹ dự phòng',
+                    'Mục tiêu tích lũy tham chiếu',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF223B20)),
                   ),
                 ),
                 TextButton.icon(
                   onPressed: () => _showSavingsGoalFormDialog(context, provider),
                   icon: const Icon(Icons.add_circle_outline_rounded, size: 16),
-                  label: const Text('Thêm quỹ'),
+                  label: const Text('Thêm mục tiêu'),
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFF223B20),
                     textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
@@ -402,7 +565,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -410,6 +573,8 @@ class ProfileScreen extends StatelessWidget {
               separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (ctx, i) {
                 final goal = savingsGoals[i];
+                final effectiveAccumulated = math.max(0.0, totalAccumulated);
+                final progress = goal.progressForAmount(effectiveAccumulated);
                 return Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -442,7 +607,7 @@ class ProfileScreen extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            '${goal.progressPercentage.toStringAsFixed(1)}%',
+                            '${progress.toStringAsFixed(1)}%',
                             style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF223B20)),
                           ),
                         ],
@@ -451,7 +616,7 @@ class ProfileScreen extends StatelessWidget {
                       ClipRRect(
                         borderRadius: BorderRadius.circular(4),
                         child: LinearProgressIndicator(
-                          value: goal.progressPercentage / 100,
+                          value: progress / 100,
                           minHeight: 8,
                           backgroundColor: Colors.grey.shade200,
                           valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF223B20)),
@@ -462,7 +627,7 @@ class ProfileScreen extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Hiện có: ${formatVND(goal.currentAmount)}',
+                            'Đã tích lũy: ${formatVND(effectiveAccumulated)}',
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -475,32 +640,6 @@ class ProfileScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          OutlinedButton.icon(
-                            onPressed: () => _showWithdrawDialog(context, provider, goal),
-                            icon: const Icon(Icons.remove, size: 14),
-                            label: const Text('Rút'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.grey.shade800,
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          ElevatedButton.icon(
-                            onPressed: () => _showDepositDialog(context, provider, goal),
-                            icon: const Icon(Icons.add, size: 14),
-                            label: const Text('Nạp tiền'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF223B20),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                            ),
-                          ),
-                        ],
-                      ),
                     ],
                   ),
                 );
@@ -509,7 +648,7 @@ class ProfileScreen extends StatelessWidget {
 
             const SizedBox(height: 24),
 
-            // 3. Settings & Data Actions
+            // 4. Settings & Data Actions
             const Text(
               'Cài đặt & Dữ liệu',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF223B20)),
@@ -553,7 +692,7 @@ class ProfileScreen extends StatelessWidget {
                     ListTile(
                       leading: const Icon(Icons.picture_as_pdf_outlined, color: Color(0xFF223B20)),
                       title: const Text('Xuất báo cáo PDF'),
-                      subtitle: const Text('Tạo bản tổng kết thu chi & quỹ tiết kiệm'),
+                      subtitle: const Text('Tạo bản tổng kết thu chi & tích lũy cộng dồn'),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => _exportReport(context, provider, 'pdf'),
                     ),
@@ -564,7 +703,7 @@ class ProfileScreen extends StatelessWidget {
                         'Đặt lại dữ liệu ban đầu',
                         style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600),
                       ),
-                      subtitle: const Text('Xóa toàn bộ giao dịch và đưa các quỹ về 0'),
+                      subtitle: const Text('Xóa toàn bộ lịch sử thu chi và đưa tích lũy về 0'),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => _confirmResetData(context, provider),
                     ),
@@ -572,7 +711,7 @@ class ProfileScreen extends StatelessWidget {
                     const ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: Color(0xFF223B20)),
                       title: Text('Phiên bản ứng dụng'),
-                      subtitle: Text('v1.1.0 (Cloud Firestore & Offline Sync)'),
+                      subtitle: Text('v1.2.0 (Tích lũy cộng dồn & Cloud Firestore)'),
                     ),
                     const Divider(height: 1),
                     ListTile(
@@ -593,6 +732,37 @@ class ProfileScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildLookupRow(
+    String label,
+    String value,
+    Color valueColor, {
+    bool isBold = false,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: isBold ? 13 : 12,
+              fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
+              color: isBold ? const Color(0xFF223B20) : Colors.grey.shade700,
+            ),
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: isBold ? 15 : 13,
+            fontWeight: FontWeight.bold,
+            color: valueColor,
+          ),
+        ),
+      ],
     );
   }
 }

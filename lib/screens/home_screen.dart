@@ -16,7 +16,8 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
-  String _selectedTypeOrCategoryFilter = 'all'; // 'all', 'income', or category.id
+  String _selectedTypeOrCategoryFilter =
+      'all'; // 'all', 'income', or category.id
   DateTime? _selectedMonth; // null = tất cả các tháng
   bool _reminderDismissed = false;
 
@@ -27,7 +28,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _shiftMonth(int deltaMonths) {
-    final base = _selectedMonth ?? DateTime(DateTime.now().year, DateTime.now().month);
+    final base =
+        _selectedMonth ?? DateTime(DateTime.now().year, DateTime.now().month);
     setState(() {
       _selectedMonth = DateTime(base.year, base.month + deltaMonths);
     });
@@ -63,25 +65,44 @@ class _HomeScreenState extends State<HomeScreen> {
     }).toList();
   }
 
-  void _showDepositDialog(BuildContext context, ExpenseProvider provider) {
-    final controller = TextEditingController();
+  void _showMonthlyIncomeDialog(
+    BuildContext context,
+    ExpenseProvider provider, {
+    int? year,
+    int? month,
+  }) {
+    final now = DateTime.now();
+    final targetYear = year ?? now.year;
+    final targetMonth = month ?? now.month;
+    final existing = provider.getPrimaryMonthlyIncome(targetYear, targetMonth);
+    final controller = TextEditingController(
+      text: existing > 0 ? existing.toStringAsFixed(0) : '',
+    );
+    final monthLabel = '${targetMonth.toString().padLeft(2, '0')}/$targetYear';
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Nạp tiền vào Quỹ dự phòng'),
+        title: Text(
+          'Nhập thu nhập đầu tháng $monthLabel',
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Nhập số tiền muốn tích lũy vào Quỹ Khẩn Cấp:'),
+            const Text(
+              'Nhập tổng thu nhập của tháng. Cuối tháng hệ thống sẽ tự trừ tổng chi tiêu và cộng dồn vào tiền tích lũy.',
+              style: TextStyle(fontSize: 13),
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
               keyboardType: TextInputType.number,
               autofocus: true,
               decoration: const InputDecoration(
-                labelText: 'Số tiền (₫)',
-                hintText: 'VD: 500000',
+                labelText: 'Tổng thu nhập tháng (₫)',
+                hintText: 'VD: 18000000',
                 border: OutlineInputBorder(),
               ),
             ),
@@ -102,19 +123,23 @@ class _HomeScreenState extends State<HomeScreen> {
                 controller.text.trim().replaceAll(',', '').replaceAll('.', ''),
               );
               if (amt != null && amt > 0) {
-                provider.depositToSavings(provider.emergencyFund.id, amt);
+                provider.setMonthlyIncome(
+                  amount: amt,
+                  year: targetYear,
+                  month: targetMonth,
+                );
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
-                      'Đã nạp ${formatVND(amt)} vào ${provider.emergencyFund.name}',
+                      'Đã lưu thu nhập đầu tháng $monthLabel: ${formatVND(amt)}',
                     ),
                     backgroundColor: const Color(0xFF223B20),
                   ),
                 );
               }
             },
-            child: const Text('Nạp ngay'),
+            child: const Text('Lưu thu nhập'),
           ),
         ],
       ),
@@ -125,7 +150,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<ExpenseProvider>();
     final reminderProvider = context.watch<ReminderProvider>();
+    final currentSummary = provider.currentMonthSummary;
     final emergencyFund = provider.emergencyFund;
+    final totalAccumulated = provider.totalAccumulatedSavings;
+    final prevAccumulated = provider.previousMonthsAccumulated;
+    final accumulatedProgress =
+        emergencyFund.progressForAmount(totalAccumulated);
+
     final allTransactions = provider.transactions;
     final filteredTransactions = _applyFilters(allTransactions);
     final quickPresets = provider.presets.take(6).toList();
@@ -165,16 +196,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           IconButton(
-            icon: const Icon(Icons.add_circle_outline, color: Color(0xFF223B20)),
-            tooltip: 'Thêm thu nhập',
-            onPressed: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (ctx) => const AddEntryScreen(initialIsIncome: true),
-              );
-            },
+            icon: const Icon(Icons.account_balance_wallet_outlined,
+                color: Color(0xFF223B20)),
+            tooltip: 'Nhập thu nhập đầu tháng',
+            onPressed: () => _showMonthlyIncomeDialog(context, provider),
           ),
         ],
       ),
@@ -190,7 +215,8 @@ class _HomeScreenState extends State<HomeScreen> {
               if (provider.syncError != null) ...[
                 Container(
                   margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
                     color: Colors.red.shade50,
                     borderRadius: BorderRadius.circular(12),
@@ -198,12 +224,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.cloud_off_rounded, color: Colors.red.shade700, size: 20),
+                      Icon(Icons.cloud_off_rounded,
+                          color: Colors.red.shade700, size: 20),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           provider.syncError!,
-                          style: TextStyle(fontSize: 12, color: Colors.red.shade900),
+                          style: TextStyle(
+                              fontSize: 12, color: Colors.red.shade900),
                         ),
                       ),
                       TextButton(
@@ -227,7 +255,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   !_reminderDismissed) ...[
                 Container(
                   margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF0F4EC),
                     borderRadius: BorderRadius.circular(14),
@@ -263,17 +292,19 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: const Text('Ghi ngay'),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 16, color: Color(0xFF223B20)),
+                        icon: const Icon(Icons.close,
+                            size: 16, color: Color(0xFF223B20)),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
-                        onPressed: () => setState(() => _reminderDismissed = true),
+                        onPressed: () =>
+                            setState(() => _reminderDismissed = true),
                       ),
                     ],
                   ),
                 ),
               ],
 
-              // 1. Balance Summary Card
+              // 1. Current Month Budget Summary Card
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
@@ -298,34 +329,50 @@ class _HomeScreenState extends State<HomeScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Tổng số dư hiện có',
-                          style: TextStyle(
-                            color: Color(0xFFD6E6B8),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
+                        Expanded(
+                          child: Text(
+                            'Số dư còn lại Tháng ${currentSummary.monthLabel}',
+                            style: const TextStyle(
+                              color: Color(0xFFD6E6B8),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.shield_rounded, size: 14, color: Color(0xFFD6E6B8)),
-                              SizedBox(width: 4),
-                              Text('An toàn', style: TextStyle(color: Color(0xFFD6E6B8), fontSize: 11)),
-                            ],
+                        InkWell(
+                          onTap: () =>
+                              _showMonthlyIncomeDialog(context, provider),
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.edit_rounded,
+                                    size: 13, color: Color(0xFFD6E6B8)),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Nhập thu nhập tháng',
+                                  style: TextStyle(
+                                    color: Color(0xFFD6E6B8),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      formatVND(provider.balance),
+                      formatVND(currentSummary.monthlyNet),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 28,
@@ -348,14 +395,18 @@ class _HomeScreenState extends State<HomeScreen> {
                               children: [
                                 const Row(
                                   children: [
-                                    Icon(Icons.arrow_downward_rounded, size: 14, color: Color(0xFF85DCBA)),
+                                    Icon(Icons.arrow_downward_rounded,
+                                        size: 14, color: Color(0xFF85DCBA)),
                                     SizedBox(width: 4),
-                                    Text('Thu nhập', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                                    Text('Thu đầu tháng',
+                                        style: TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 11)),
                                   ],
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  formatVND(provider.totalIncome),
+                                  formatVND(currentSummary.totalIncome),
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
@@ -379,14 +430,18 @@ class _HomeScreenState extends State<HomeScreen> {
                               children: [
                                 const Row(
                                   children: [
-                                    Icon(Icons.arrow_upward_rounded, size: 14, color: Color(0xFFE8A87C)),
+                                    Icon(Icons.arrow_upward_rounded,
+                                        size: 14, color: Color(0xFFE8A87C)),
                                     SizedBox(width: 4),
-                                    Text('Chi tiêu', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                                    Text('Đã chi tháng này',
+                                        style: TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 11)),
                                   ],
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  formatVND(provider.totalExpense),
+                                  formatVND(currentSummary.totalExpense),
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
@@ -403,9 +458,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
 
-              // 2. Emergency Fund Tracker Card
+              // 2. Cumulative Multi-Month Accumulation Card
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
@@ -429,50 +484,66 @@ class _HomeScreenState extends State<HomeScreen> {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF223B20).withValues(alpha: 0.1),
+                            color:
+                                const Color(0xFF223B20).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.savings_rounded, color: Color(0xFF223B20), size: 20),
+                          child: const Icon(Icons.savings_rounded,
+                              color: Color(0xFF223B20), size: 20),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                emergencyFund.name,
-                                style: const TextStyle(
+                              const Text(
+                                'Tích lũy cộng dồn qua các tháng',
+                                style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
                                   color: Color(0xFF223B20),
                                 ),
                               ),
                               Text(
-                                'Mục tiêu: ${formatVND(emergencyFund.targetAmount)}',
-                                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                                'Mục tiêu tham chiếu: ${formatVND(emergencyFund.targetAmount)}',
+                                style: TextStyle(
+                                    fontSize: 12, color: Colors.grey.shade600),
                               ),
                             ],
-                          ),
-                        ),
-                        TextButton.icon(
-                          onPressed: () => _showDepositDialog(context, provider),
-                          icon: const Icon(Icons.add, size: 16),
-                          label: const Text('Nạp quỹ'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: const Color(0xFF223B20),
-                            textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
+                    _buildSummaryLine(
+                      'Đã tích lũy các tháng trước:',
+                      formatVND(prevAccumulated),
+                      Colors.grey.shade700,
+                    ),
+                    const SizedBox(height: 4),
+                    _buildSummaryLine(
+                      'Dư tạm tính tháng ${currentSummary.monthLabel}:',
+                      '${currentSummary.monthlyNet >= 0 ? '+' : ''}${formatVND(currentSummary.monthlyNet)}',
+                      currentSummary.monthlyNet >= 0
+                          ? const Color(0xFF2E7D32)
+                          : const Color(0xFFD32F2F),
+                    ),
+                    const Divider(height: 16),
+                    _buildSummaryLine(
+                      'Tổng tích lũy cộng dồn:',
+                      formatVND(totalAccumulated),
+                      const Color(0xFF223B20),
+                      isBold: true,
+                    ),
+                    const SizedBox(height: 10),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(6),
                       child: LinearProgressIndicator(
-                        value: emergencyFund.progressPercentage / 100,
+                        value: accumulatedProgress / 100,
                         minHeight: 8,
                         backgroundColor: Colors.grey.shade200,
-                        valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF223B20)),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                            Color(0xFF223B20)),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -480,15 +551,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Đã có: ${formatVND(emergencyFund.currentAmount)}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF223B20),
-                          ),
+                          emergencyFund.name,
+                          style: TextStyle(
+                              fontSize: 11, color: Colors.grey.shade600),
                         ),
                         Text(
-                          '${emergencyFund.progressPercentage.toStringAsFixed(1)}%',
+                          '${accumulatedProgress.toStringAsFixed(1)}%',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -535,7 +603,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         provider.quickRecordPreset(preset);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Đã ghi: ${preset.name} (${formatVND(preset.price)})'),
+                            content: Text(
+                                'Đã ghi: ${preset.name} (${formatVND(preset.price)})'),
                             backgroundColor: const Color(0xFF223B20),
                             duration: const Duration(seconds: 2),
                           ),
@@ -565,7 +634,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               preset.name,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                  fontSize: 12, fontWeight: FontWeight.w600),
                             ),
                             Row(
                               children: [
@@ -582,7 +652,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 4),
-                                const Icon(Icons.flash_on_rounded, size: 14, color: Colors.orange),
+                                const Icon(Icons.flash_on_rounded,
+                                    size: 14, color: Colors.orange),
                               ],
                             ),
                           ],
@@ -621,7 +692,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 onChanged: (val) => setState(() => _searchQuery = val),
                 decoration: InputDecoration(
                   hintText: 'Tìm theo ghi chú, mục chi tiêu...',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Color(0xFF223B20)),
+                  prefixIcon: const Icon(Icons.search_rounded,
+                      size: 20, color: Color(0xFF223B20)),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
                           icon: const Icon(Icons.clear_rounded, size: 18),
@@ -631,7 +703,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           },
                         )
                       : null,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   filled: true,
                   fillColor: Colors.white,
                   border: OutlineInputBorder(
@@ -648,11 +721,14 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(
                 children: [
                   ChoiceChip(
-                    label: const Text('Tất cả thời gian', style: TextStyle(fontSize: 12)),
+                    label: const Text('Tất cả thời gian',
+                        style: TextStyle(fontSize: 12)),
                     selected: _selectedMonth == null,
                     selectedColor: const Color(0xFF223B20),
                     labelStyle: TextStyle(
-                      color: _selectedMonth == null ? Colors.white : Colors.black87,
+                      color: _selectedMonth == null
+                          ? Colors.white
+                          : Colors.black87,
                       fontWeight: FontWeight.w600,
                     ),
                     onSelected: (_) => setState(() => _selectedMonth = null),
@@ -660,10 +736,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(width: 8),
                   Container(
                     decoration: BoxDecoration(
-                      color: _selectedMonth != null ? const Color(0xFF223B20) : Colors.white,
+                      color: _selectedMonth != null
+                          ? const Color(0xFF223B20)
+                          : Colors.white,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: _selectedMonth != null ? const Color(0xFF223B20) : Colors.grey.shade300,
+                        color: _selectedMonth != null
+                            ? const Color(0xFF223B20)
+                            : Colors.grey.shade300,
                       ),
                     ),
                     child: Row(
@@ -673,7 +753,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           icon: Icon(
                             Icons.chevron_left_rounded,
                             size: 18,
-                            color: _selectedMonth != null ? Colors.white : Colors.black87,
+                            color: _selectedMonth != null
+                                ? Colors.white
+                                : Colors.black87,
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           constraints: const BoxConstraints(),
@@ -682,11 +764,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         InkWell(
                           onTap: () {
                             setState(() {
-                              _selectedMonth ??= DateTime(DateTime.now().year, DateTime.now().month);
+                              _selectedMonth ??= DateTime(
+                                  DateTime.now().year, DateTime.now().month);
                             });
                           },
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 6),
                             child: Text(
                               _selectedMonth == null
                                   ? 'Theo tháng'
@@ -694,7 +778,9 @@ class _HomeScreenState extends State<HomeScreen> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: _selectedMonth != null ? Colors.white : Colors.black87,
+                                color: _selectedMonth != null
+                                    ? Colors.white
+                                    : Colors.black87,
                               ),
                             ),
                           ),
@@ -703,7 +789,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           icon: Icon(
                             Icons.chevron_right_rounded,
                             size: 18,
-                            color: _selectedMonth != null ? Colors.white : Colors.black87,
+                            color: _selectedMonth != null
+                                ? Colors.white
+                                : Colors.black87,
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           constraints: const BoxConstraints(),
@@ -723,39 +811,50 @@ class _HomeScreenState extends State<HomeScreen> {
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
-                        label: const Text('Tất cả', style: TextStyle(fontSize: 12)),
+                        label: const Text('Tất cả',
+                            style: TextStyle(fontSize: 12)),
                         selected: _selectedTypeOrCategoryFilter == 'all',
                         selectedColor: const Color(0xFF223B20),
                         labelStyle: TextStyle(
-                          color: _selectedTypeOrCategoryFilter == 'all' ? Colors.white : Colors.black87,
+                          color: _selectedTypeOrCategoryFilter == 'all'
+                              ? Colors.white
+                              : Colors.black87,
                         ),
-                        onSelected: (_) => setState(() => _selectedTypeOrCategoryFilter = 'all'),
+                        onSelected: (_) => setState(
+                            () => _selectedTypeOrCategoryFilter = 'all'),
                       ),
                     ),
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
-                        label: const Text('Thu nhập', style: TextStyle(fontSize: 12)),
+                        label: const Text('Thu nhập',
+                            style: TextStyle(fontSize: 12)),
                         selected: _selectedTypeOrCategoryFilter == 'income',
                         selectedColor: const Color(0xFF2E7D32),
                         labelStyle: TextStyle(
-                          color: _selectedTypeOrCategoryFilter == 'income' ? Colors.white : Colors.black87,
+                          color: _selectedTypeOrCategoryFilter == 'income'
+                              ? Colors.white
+                              : Colors.black87,
                         ),
-                        onSelected: (_) => setState(() => _selectedTypeOrCategoryFilter = 'income'),
+                        onSelected: (_) => setState(
+                            () => _selectedTypeOrCategoryFilter = 'income'),
                       ),
                     ),
                     ...provider.categories.map((cat) {
-                      final isSelected = _selectedTypeOrCategoryFilter == cat.id;
+                      final isSelected =
+                          _selectedTypeOrCategoryFilter == cat.id;
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
-                          label: Text(cat.name, style: const TextStyle(fontSize: 12)),
+                          label: Text(cat.name,
+                              style: const TextStyle(fontSize: 12)),
                           selected: isSelected,
                           selectedColor: const Color(0xFF223B20),
                           labelStyle: TextStyle(
                             color: isSelected ? Colors.white : Colors.black87,
                           ),
-                          onSelected: (_) => setState(() => _selectedTypeOrCategoryFilter = cat.id),
+                          onSelected: (_) => setState(
+                              () => _selectedTypeOrCategoryFilter = cat.id),
                         ),
                       );
                     }),
@@ -767,7 +866,8 @@ class _HomeScreenState extends State<HomeScreen> {
               if (filteredTransactions.isEmpty)
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
@@ -776,7 +876,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     children: [
                       Icon(
-                        hasActiveFilter ? Icons.search_off_rounded : Icons.receipt_long_outlined,
+                        hasActiveFilter
+                            ? Icons.search_off_rounded
+                            : Icons.receipt_long_outlined,
                         size: 48,
                         color: Colors.grey.shade400,
                       ),
@@ -795,9 +897,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(
                         hasActiveFilter
                             ? 'Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc tháng/danh mục'
-                            : 'Bấm nút "+" bên dưới hoặc chọn ghi nhanh để thêm chi tiêu',
+                            : 'Bấm nút "+" bên dưới hoặc nhập thu nhập đầu tháng để bắt đầu',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                        style: TextStyle(
+                            fontSize: 12, color: Colors.grey.shade500),
                       ),
                       if (hasActiveFilter) ...[
                         const SizedBox(height: 10),
@@ -835,13 +938,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: Colors.redAccent,
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+                        child: const Icon(Icons.delete_outline_rounded,
+                            color: Colors.white),
                       ),
                       onDismissed: (_) {
                         provider.deleteTransaction(tx.id);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Đã xóa giao dịch: ${tx.subcategory ?? tx.categoryName}'),
+                            content: Text(
+                                'Đã xóa giao dịch: ${tx.subcategory ?? tx.categoryName}'),
                             duration: const Duration(seconds: 2),
                           ),
                         );
@@ -852,7 +957,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             context: context,
                             isScrollControlled: true,
                             backgroundColor: Colors.transparent,
-                            builder: (ctx) => AddEntryScreen(existingTransaction: tx),
+                            builder: (ctx) =>
+                                AddEntryScreen(existingTransaction: tx),
                           );
                         },
                         borderRadius: BorderRadius.circular(14),
@@ -869,13 +975,19 @@ class _HomeScreenState extends State<HomeScreen> {
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
                                   color: isIncome
-                                      ? const Color(0xFF85DCBA).withValues(alpha: 0.2)
-                                      : const Color(0xFFE27D60).withValues(alpha: 0.15),
+                                      ? const Color(0xFF85DCBA)
+                                          .withValues(alpha: 0.2)
+                                      : const Color(0xFFE27D60)
+                                          .withValues(alpha: 0.15),
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(
-                                  isIncome ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
-                                  color: isIncome ? const Color(0xFF2E7D32) : const Color(0xFFD32F2F),
+                                  isIncome
+                                      ? Icons.arrow_downward_rounded
+                                      : Icons.arrow_upward_rounded,
+                                  color: isIncome
+                                      ? const Color(0xFF2E7D32)
+                                      : const Color(0xFFD32F2F),
                                   size: 18,
                                 ),
                               ),
@@ -886,18 +998,24 @@ class _HomeScreenState extends State<HomeScreen> {
                                   children: [
                                     Text(
                                       tx.subcategory ?? tx.categoryName,
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13),
                                     ),
                                     if (tx.note.isNotEmpty)
                                       Text(
                                         tx.note,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                        style: TextStyle(
+                                            fontSize: 11,
+                                            color: Colors.grey.shade600),
                                       ),
                                     Text(
                                       formatTransactionDate(tx.date),
-                                      style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+                                      style: TextStyle(
+                                          fontSize: 10,
+                                          color: Colors.grey.shade500),
                                     ),
                                   ],
                                 ),
@@ -907,7 +1025,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
-                                  color: isIncome ? const Color(0xFF2E7D32) : const Color(0xFFD32F2F),
+                                  color: isIncome
+                                      ? const Color(0xFF2E7D32)
+                                      : const Color(0xFFD32F2F),
                                 ),
                               ),
                             ],
@@ -922,6 +1042,35 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildSummaryLine(
+    String label,
+    String value,
+    Color valueColor, {
+    bool isBold = false,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: isBold ? 13 : 12,
+            fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
+            color: isBold ? const Color(0xFF223B20) : Colors.grey.shade700,
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: isBold ? 15 : 13,
+            fontWeight: FontWeight.bold,
+            color: valueColor,
+          ),
+        ),
+      ],
     );
   }
 }

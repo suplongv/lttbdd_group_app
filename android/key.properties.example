@@ -1,0 +1,8 @@
+# Sao chép file này thành `android/key.properties` trước khi build bản phát hành chính thức.
+# Tạo keystore bằng lệnh:
+# keytool -genkey -v -keystore android/app/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+
+storePassword=THAY_BANG_MAT_KHAU_KEYSTORE
+keyPassword=THAY_BANG_MAT_KHAU_KEY
+keyAlias=upload
+storeFile=upload-keystore.jks

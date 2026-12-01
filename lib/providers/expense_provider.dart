@@ -36,19 +36,19 @@ class _UserExpenseStore {
     return [
       SavingsGoal(
         id: 'sav-1',
-        name: 'Quỹ Dự Phòng Khẩn Cấp (3-6 tháng)',
+        name: 'Mục tiêu Quỹ Dự Phòng (3-6 tháng)',
         targetAmount: 30000000,
         currentAmount: 0,
         icon: 'shield',
-        note: 'Tiền mặt an toàn đề phòng sự cố bất ngờ',
+        note: 'Tự động tính từ tổng tiền tích lũy cộng dồn qua các tháng',
       ),
       SavingsGoal(
         id: 'sav-2',
-        name: 'Mua sắm thiết bị & Du lịch',
+        name: 'Mục tiêu Mua sắm thiết bị & Du lịch',
         targetAmount: 15000000,
         currentAmount: 0,
         icon: 'flight',
-        note: 'Tích lũy mua sắm',
+        note: 'Theo dõi tiến độ từ phần thu nhập dư cuối tháng',
       ),
     ];
   }
@@ -195,7 +195,7 @@ class ExpenseProvider extends ChangeNotifier {
         debugPrint('Firestore savings_goals stream error: $error\n$stackTrace');
         if (_currentUserId == uid) {
           _isSyncing = false;
-          _syncError = 'Lỗi đồng bộ quỹ tiết kiệm từ Firestore.';
+          _syncError = 'Lỗi đồng bộ mục tiêu tích lũy từ Firestore.';
           notifyListeners();
         }
       },
@@ -273,6 +273,147 @@ class ExpenseProvider extends ChangeNotifier {
 
   double get balance => totalIncome - totalExpense;
 
+  /// Tổng tích lũy cộng dồn qua tất cả các tháng = Tổng thu nhập - Tổng chi tiêu
+  double get totalAccumulatedSavings => balance;
+
+  /// Tiền đã tích lũy cộng dồn từ các tháng trước tháng hiện tại
+  double get previousMonthsAccumulated => currentMonthSummary.previousCumulative;
+
+  /// Tổng kết của tháng hiện tại
+  MonthlyAccumulationSummary get currentMonthSummary {
+    final now = DateTime.now();
+    return summaryForMonth(now.year, now.month);
+  }
+
+  /// Danh sách tổng kết từng tháng (sắp xếp từ tháng mới nhất đến cũ nhất)
+  List<MonthlyAccumulationSummary> get monthlySummaries {
+    final now = DateTime.now();
+    final monthKeys = <(int, int)>{(now.year, now.month)};
+    for (final tx in transactions) {
+      monthKeys.add((tx.date.year, tx.date.month));
+    }
+
+    final sortedAsc = monthKeys.toList()
+      ..sort((a, b) {
+        if (a.$1 != b.$1) return a.$1.compareTo(b.$1);
+        return a.$2.compareTo(b.$2);
+      });
+
+    var runningCumulative = 0.0;
+    final summaries = <MonthlyAccumulationSummary>[];
+
+    for (final (year, month) in sortedAsc) {
+      var inc = 0.0;
+      var exp = 0.0;
+      for (final tx in transactions) {
+        if (tx.date.year == year && tx.date.month == month) {
+          if (tx.type == TransactionType.income) {
+            inc += tx.amount;
+          } else {
+            exp += tx.amount;
+          }
+        }
+      }
+
+      final summary = MonthlyAccumulationSummary(
+        year: year,
+        month: month,
+        totalIncome: inc,
+        totalExpense: exp,
+        previousCumulative: runningCumulative,
+        isCurrentMonth: year == now.year && month == now.month,
+      );
+      summaries.add(summary);
+      runningCumulative += summary.monthlyNet;
+    }
+
+    return summaries.reversed.toList();
+  }
+
+  /// Tra cứu tổng kết & tích lũy cộng dồn cho bất kỳ tháng/năm nào
+  MonthlyAccumulationSummary summaryForMonth(int year, int month) {
+    for (final summary in monthlySummaries) {
+      if (summary.year == year && summary.month == month) {
+        return summary;
+      }
+    }
+
+    final now = DateTime.now();
+    final monthStart = DateTime(year, month, 1);
+    var prevCumulative = 0.0;
+    for (final tx in transactions) {
+      if (tx.date.isBefore(monthStart)) {
+        if (tx.type == TransactionType.income) {
+          prevCumulative += tx.amount;
+        } else {
+          prevCumulative -= tx.amount;
+        }
+      }
+    }
+
+    return MonthlyAccumulationSummary(
+      year: year,
+      month: month,
+      totalIncome: 0,
+      totalExpense: 0,
+      previousCumulative: prevCumulative,
+      isCurrentMonth: year == now.year && month == now.month,
+    );
+  }
+
+  static String monthlyIncomeTxId(int year, int month) =>
+      'monthly_income_${year}_${month.toString().padLeft(2, '0')}';
+
+  double getPrimaryMonthlyIncome(int year, int month) {
+    final targetId = monthlyIncomeTxId(year, month);
+    for (final tx in transactions) {
+      if (tx.id == targetId) {
+        return tx.amount;
+      }
+    }
+    return 0.0;
+  }
+
+  /// Nhập hoặc cập nhật thu nhập đầu tháng (không tạo trùng khi sửa lại)
+  void setMonthlyIncome({
+    required double amount,
+    int? year,
+    int? month,
+    String? note,
+  }) {
+    if (amount <= 0) return;
+    final now = DateTime.now();
+    final targetYear = year ?? now.year;
+    final targetMonth = month ?? now.month;
+    final id = monthlyIncomeTxId(targetYear, targetMonth);
+    final label = '${targetMonth.toString().padLeft(2, '0')}/$targetYear';
+
+    final tx = TransactionItem(
+      id: id,
+      categoryId: 'monthly_income',
+      categoryName: 'Thu nhập đầu tháng',
+      amount: amount,
+      type: TransactionType.income,
+      date: DateTime(targetYear, targetMonth, 1, 8, 0),
+      note: (note != null && note.trim().isNotEmpty)
+          ? note.trim()
+          : 'Thu nhập đầu tháng $label',
+    );
+
+    final existingIdx = transactions.indexWhere((t) => t.id == id);
+    if (existingIdx != -1) {
+      transactions[existingIdx] = tx;
+    } else {
+      transactions.add(tx);
+    }
+    transactions.sort((a, b) => b.date.compareTo(a.date));
+
+    notifyListeners();
+    _runCloudTask(
+      (uid) => _firestoreService.saveTransactionAndGoals(uid, tx, const []),
+    );
+  }
+
   SavingsGoal get emergencyFund {
     return savingsGoals.firstWhere(
       (g) => g.id == 'sav-1',
@@ -280,47 +421,13 @@ class ExpenseProvider extends ChangeNotifier {
           ? savingsGoals.first
           : SavingsGoal(
               id: 'sav-1',
-              name: 'Quỹ Dự Phòng Khẩn Cấp (3-6 tháng)',
+              name: 'Mục tiêu Quỹ Dự Phòng (3-6 tháng)',
               targetAmount: 30000000,
               currentAmount: 0,
               icon: 'shield',
-              note: 'Tiền mặt an toàn',
+              note: 'Tích lũy cộng dồn qua các tháng',
             ),
     );
-  }
-
-  int _resolveSavingsGoalIndex({String? savingsGoalId, String? subcategory}) {
-    final goals = savingsGoals;
-    if (goals.isEmpty) return -1;
-
-    if (savingsGoalId != null && savingsGoalId.isNotEmpty) {
-      final idx = goals.indexWhere((g) => g.id == savingsGoalId);
-      if (idx != -1) return idx;
-    }
-
-    if (subcategory != null && subcategory.isNotEmpty) {
-      final exactIdx = goals.indexWhere((g) => g.name == subcategory);
-      if (exactIdx != -1) return exactIdx;
-
-      final lower = subcategory.toLowerCase();
-      if (lower.contains('du lịch') || lower.contains('thiết bị')) {
-        final idx = goals.indexWhere((g) => g.id == 'sav-2');
-        if (idx != -1) return idx;
-      }
-      if (lower.contains('khẩn cấp') || lower.contains('dự phòng')) {
-        final idx = goals.indexWhere((g) => g.id == 'sav-1');
-        if (idx != -1) return idx;
-      }
-    }
-
-    return 0;
-  }
-
-  void _adjustSavingsGoalBalance(int goalIndex, double delta) {
-    if (goalIndex < 0 || goalIndex >= savingsGoals.length) return;
-    final goal = savingsGoals[goalIndex];
-    final updatedAmount = (goal.currentAmount + delta).clamp(0.0, double.infinity);
-    savingsGoals[goalIndex] = goal.copyWith(currentAmount: updatedAmount);
   }
 
   void _runCloudTask(Future<void> Function(String uid) task) {
@@ -339,9 +446,8 @@ class ExpenseProvider extends ChangeNotifier {
 
   void addIncome({
     required double amount,
-    String note = 'Thu nhập',
+    String note = 'Thu nhập bổ sung',
     DateTime? date,
-    String? savingsGoalId,
   }) {
     if (amount <= 0) return;
     final newTx = TransactionItem(
@@ -352,21 +458,13 @@ class ExpenseProvider extends ChangeNotifier {
       type: TransactionType.income,
       date: date ?? DateTime.now(),
       note: note.isEmpty ? 'Thu nhập' : note,
-      savingsGoalId: savingsGoalId,
     );
     transactions.insert(0, newTx);
-
-    final updatedGoals = <SavingsGoal>[];
-    if (savingsGoalId != null && savingsGoalId.isNotEmpty) {
-      final idx = _resolveSavingsGoalIndex(savingsGoalId: savingsGoalId);
-      if (idx != -1) {
-        updatedGoals.add(savingsGoals[idx]);
-      }
-    }
+    transactions.sort((a, b) => b.date.compareTo(a.date));
 
     notifyListeners();
     _runCloudTask(
-      (uid) => _firestoreService.saveTransactionAndGoals(uid, newTx, updatedGoals),
+      (uid) => _firestoreService.saveTransactionAndGoals(uid, newTx, const []),
     );
   }
 
@@ -377,46 +475,25 @@ class ExpenseProvider extends ChangeNotifier {
     String? subcategory,
     String note = '',
     DateTime? date,
-    String? savingsGoalId,
-    bool syncSavings = true,
   }) {
     if (amount <= 0) return;
-
-    String? resolvedGoalId = savingsGoalId;
-    String? resolvedSubcategory = subcategory;
-    final updatedGoals = <SavingsGoal>[];
-
-    if (categoryId == 'savings') {
-      final goalIdx = _resolveSavingsGoalIndex(
-        savingsGoalId: savingsGoalId,
-        subcategory: subcategory,
-      );
-      if (goalIdx != -1) {
-        final goal = savingsGoals[goalIdx];
-        resolvedGoalId = goal.id;
-        resolvedSubcategory ??= goal.name;
-        if (syncSavings) {
-          _adjustSavingsGoalBalance(goalIdx, amount);
-        }
-        updatedGoals.add(savingsGoals[goalIdx]);
-      }
-    }
 
     final newTx = TransactionItem(
       id: 'tx_${DateTime.now().microsecondsSinceEpoch}',
       categoryId: categoryId,
       categoryName: categoryName,
-      subcategory: resolvedSubcategory,
+      subcategory: subcategory,
       amount: amount,
       type: TransactionType.expense,
       date: date ?? DateTime.now(),
       note: note,
-      savingsGoalId: resolvedGoalId,
     );
     transactions.insert(0, newTx);
+    transactions.sort((a, b) => b.date.compareTo(a.date));
+
     notifyListeners();
     _runCloudTask(
-      (uid) => _firestoreService.saveTransactionAndGoals(uid, newTx, updatedGoals),
+      (uid) => _firestoreService.saveTransactionAndGoals(uid, newTx, const []),
     );
   }
 
@@ -429,70 +506,21 @@ class ExpenseProvider extends ChangeNotifier {
     String? subcategory,
     String? note,
     DateTime? date,
-    String? savingsGoalId,
   }) {
     if (amount <= 0) return;
     final index = transactions.indexWhere((t) => t.id == id);
     if (index == -1) return;
 
     final oldTx = transactions[index];
-    final touchedGoalIndices = <int>{};
-
-    // Hoàn tác tác động cũ lên quỹ tiết kiệm (nếu có)
-    if (oldTx.type == TransactionType.expense &&
-        (oldTx.categoryId == 'savings' || oldTx.savingsGoalId != null)) {
-      final oldGoalIdx = _resolveSavingsGoalIndex(
-        savingsGoalId: oldTx.savingsGoalId,
-        subcategory: oldTx.subcategory,
-      );
-      if (oldGoalIdx != -1) {
-        _adjustSavingsGoalBalance(oldGoalIdx, -oldTx.amount);
-        touchedGoalIndices.add(oldGoalIdx);
-      }
-    } else if (oldTx.type == TransactionType.income && oldTx.savingsGoalId != null) {
-      final oldGoalIdx = _resolveSavingsGoalIndex(
-        savingsGoalId: oldTx.savingsGoalId,
-      );
-      if (oldGoalIdx != -1) {
-        _adjustSavingsGoalBalance(oldGoalIdx, oldTx.amount);
-        touchedGoalIndices.add(oldGoalIdx);
-      }
-    }
 
     final newCategoryId = type == TransactionType.income
-        ? 'income'
+        ? (oldTx.categoryId == 'monthly_income' ? 'monthly_income' : 'income')
         : (categoryId ?? oldTx.categoryId);
     final newCategoryName = type == TransactionType.income
-        ? 'Thu nhập'
+        ? (oldTx.categoryId == 'monthly_income' ? 'Thu nhập đầu tháng' : 'Thu nhập')
         : (categoryName ?? oldTx.categoryName);
-
-    String? newGoalId;
-    String? newSubcategory =
+    final newSubcategory =
         type == TransactionType.income ? null : (subcategory ?? oldTx.subcategory);
-
-    // Áp dụng tác động mới lên quỹ tiết kiệm (nếu có)
-    if (type == TransactionType.expense && newCategoryId == 'savings') {
-      final newGoalIdx = _resolveSavingsGoalIndex(
-        savingsGoalId: savingsGoalId ?? oldTx.savingsGoalId,
-        subcategory: newSubcategory,
-      );
-      if (newGoalIdx != -1) {
-        newGoalId = savingsGoals[newGoalIdx].id;
-        newSubcategory = savingsGoals[newGoalIdx].name;
-        _adjustSavingsGoalBalance(newGoalIdx, amount);
-        touchedGoalIndices.add(newGoalIdx);
-      }
-    } else if (type == TransactionType.income &&
-        (savingsGoalId ?? oldTx.savingsGoalId) != null) {
-      final newGoalIdx = _resolveSavingsGoalIndex(
-        savingsGoalId: savingsGoalId ?? oldTx.savingsGoalId,
-      );
-      if (newGoalIdx != -1) {
-        newGoalId = savingsGoals[newGoalIdx].id;
-        _adjustSavingsGoalBalance(newGoalIdx, -amount);
-        touchedGoalIndices.add(newGoalIdx);
-      }
-    }
 
     final updatedTx = TransactionItem(
       id: oldTx.id,
@@ -503,17 +531,13 @@ class ExpenseProvider extends ChangeNotifier {
       type: type,
       date: date ?? oldTx.date,
       note: note ?? oldTx.note,
-      savingsGoalId: newGoalId,
     );
     transactions[index] = updatedTx;
-
-    final updatedGoals = [
-      for (final idx in touchedGoalIndices) savingsGoals[idx],
-    ];
+    transactions.sort((a, b) => b.date.compareTo(a.date));
 
     notifyListeners();
     _runCloudTask(
-      (uid) => _firestoreService.saveTransactionAndGoals(uid, updatedTx, updatedGoals),
+      (uid) => _firestoreService.saveTransactionAndGoals(uid, updatedTx, const []),
     );
   }
 
@@ -521,34 +545,10 @@ class ExpenseProvider extends ChangeNotifier {
     final index = transactions.indexWhere((t) => t.id == id);
     if (index == -1) return;
 
-    final tx = transactions[index];
-    final updatedGoals = <SavingsGoal>[];
-
-    // Đồng bộ lại số dư quỹ tiết kiệm khi xóa giao dịch nạp/rút quỹ
-    if (tx.type == TransactionType.expense &&
-        (tx.categoryId == 'savings' || tx.savingsGoalId != null)) {
-      final goalIdx = _resolveSavingsGoalIndex(
-        savingsGoalId: tx.savingsGoalId,
-        subcategory: tx.subcategory,
-      );
-      if (goalIdx != -1) {
-        _adjustSavingsGoalBalance(goalIdx, -tx.amount);
-        updatedGoals.add(savingsGoals[goalIdx]);
-      }
-    } else if (tx.type == TransactionType.income && tx.savingsGoalId != null) {
-      final goalIdx = _resolveSavingsGoalIndex(
-        savingsGoalId: tx.savingsGoalId,
-      );
-      if (goalIdx != -1) {
-        _adjustSavingsGoalBalance(goalIdx, tx.amount);
-        updatedGoals.add(savingsGoals[goalIdx]);
-      }
-    }
-
     transactions.removeAt(index);
     notifyListeners();
     _runCloudTask(
-      (uid) => _firestoreService.deleteTransactionAndSyncGoals(uid, id, updatedGoals),
+      (uid) => _firestoreService.deleteTransactionAndSyncGoals(uid, id, const []),
     );
   }
 
@@ -627,47 +627,6 @@ class ExpenseProvider extends ChangeNotifier {
     presets.add(newItem);
     notifyListeners();
     _runCloudTask((uid) => _firestoreService.savePreset(uid, newItem));
-  }
-
-  void depositToSavings(String goalId, double amount) {
-    if (amount <= 0) return;
-    final index = savingsGoals.indexWhere((g) => g.id == goalId);
-    if (index != -1) {
-      final goal = savingsGoals[index];
-      savingsGoals[index] = goal.copyWith(
-        currentAmount: goal.currentAmount + amount,
-      );
-      addExpense(
-        categoryId: 'savings',
-        categoryName: 'Tiết kiệm & Dự phòng',
-        subcategory: goal.name,
-        amount: amount,
-        note: 'Tích lũy vào ${goal.name}',
-        savingsGoalId: goal.id,
-        syncSavings: false,
-      );
-    }
-  }
-
-  double withdrawFromSavings(String goalId, double amount) {
-    if (amount <= 0) return 0.0;
-    final index = savingsGoals.indexWhere((g) => g.id == goalId);
-    if (index == -1) return 0.0;
-
-    final goal = savingsGoals[index];
-    final actualWithdrawn =
-        amount > goal.currentAmount ? goal.currentAmount : amount;
-    if (actualWithdrawn <= 0) return 0.0;
-
-    savingsGoals[index] = goal.copyWith(
-      currentAmount: goal.currentAmount - actualWithdrawn,
-    );
-    addIncome(
-      amount: actualWithdrawn,
-      note: 'Rút từ ${goal.name}',
-      savingsGoalId: goal.id,
-    );
-    return actualWithdrawn;
   }
 
   void addSavingsGoal({

@@ -45,12 +45,6 @@ final List<ExpenseCategory> initialCategories = [
       color: const Color(0xFFD97706),
       description: 'Đám cưới, sinh nhật, sửa chữa'),
   ExpenseCategory(
-      id: 'savings',
-      name: 'Tiết kiệm & Dự phòng',
-      iconName: 'savings',
-      color: const Color(0xFF223B20),
-      description: 'Tích lũy quỹ khẩn cấp, tiết kiệm mục tiêu'),
-  ExpenseCategory(
       id: 'other',
       name: 'Chi tiêu khác',
       iconName: 'more_horiz',
@@ -101,7 +95,6 @@ final List<PresetItem> initialPresetItems = [
       price: 38000,
       marketPrice: 38000,
       unit: 'ly'),
-
   PresetItem(
       id: 'p10',
       categoryId: 'transport',
@@ -137,7 +130,6 @@ final List<PresetItem> initialPresetItems = [
       price: 30000,
       marketPrice: 30000,
       unit: 'lần'),
-
   PresetItem(
       id: 'p16',
       categoryId: 'home',
@@ -159,7 +151,6 @@ final List<PresetItem> initialPresetItems = [
       price: 220000,
       marketPrice: 220000,
       unit: 'tháng'),
-
   PresetItem(
       id: 'p20',
       categoryId: 'shopping',
@@ -181,7 +172,6 @@ final List<PresetItem> initialPresetItems = [
       price: 150000,
       marketPrice: 150000,
       unit: 'món'),
-
   PresetItem(
       id: 'p25',
       categoryId: 'health',
@@ -203,7 +193,6 @@ final List<PresetItem> initialPresetItems = [
       price: 35000,
       marketPrice: 35000,
       unit: 'hộp'),
-
   PresetItem(
       id: 'p30',
       categoryId: 'education',
@@ -218,7 +207,6 @@ final List<PresetItem> initialPresetItems = [
       price: 350000,
       marketPrice: 350000,
       unit: 'khóa'),
-
   PresetItem(
       id: 'p35',
       categoryId: 'incident',
@@ -233,30 +221,6 @@ final List<PresetItem> initialPresetItems = [
       price: 200000,
       marketPrice: 200000,
       unit: 'lần'),
-
-  PresetItem(
-      id: 'p50',
-      categoryId: 'savings',
-      name: 'Tích lũy quỹ khẩn cấp 500.000₫',
-      price: 500000,
-      marketPrice: 500000,
-      unit: 'lần'),
-  PresetItem(
-      id: 'p51',
-      categoryId: 'savings',
-      name: 'Tích lũy quỹ khẩn cấp 1.000.000₫',
-      price: 1000000,
-      marketPrice: 1000000,
-      unit: 'lần'),
-  PresetItem(
-      id: 'p52',
-      categoryId: 'savings',
-      name: 'Tiết kiệm mục tiêu du lịch / thiết bị',
-      price: 500000,
-      marketPrice: 500000,
-      unit: 'lần'),
-
-  // Chi tiêu khác
   PresetItem(
       id: 'p40',
       categoryId: 'other',
@@ -276,92 +240,157 @@ final List<PresetItem> initialPresetItems = [
 final List<SavingsGoal> initialSavingsGoals = [
   SavingsGoal(
     id: 'sav-1',
-    name: 'Quỹ Dự Phòng Khẩn Cấp (3-6 tháng)',
+    name: 'Mục tiêu Quỹ Dự Phòng (3-6 tháng)',
     targetAmount: 30000000,
-    currentAmount: 5000000,
+    currentAmount: 0,
     icon: 'shield',
-    note: 'Tiền mặt an toàn đề phòng sự cố bất ngờ',
+    note: 'Tự động tính từ tổng tiền tích lũy cộng dồn qua các tháng',
   ),
   SavingsGoal(
     id: 'sav-2',
-    name: 'Mua sắm thiết bị & Du lịch',
+    name: 'Mục tiêu Mua sắm thiết bị & Du lịch',
     targetAmount: 15000000,
-    currentAmount: 2500000,
+    currentAmount: 0,
     icon: 'flight',
-    note: 'Tích lũy mua sắm',
+    note: 'Theo dõi tiến độ từ phần thu nhập dư cuối tháng',
   ),
 ];
 
-final List<TransactionItem> initialTransactions = [
-  TransactionItem(
-    id: 'tx_init_1',
-    categoryId: 'income',
-    categoryName: 'Thu nhập',
-    amount: 18000000,
-    type: TransactionType.income,
-    date: DateTime.now().subtract(const Duration(days: 4)),
-    note: 'Lương chuyển khoản tháng này',
-  ),
-  TransactionItem(
-    id: 'tx_init_2',
-    categoryId: 'savings',
-    categoryName: 'Tiết kiệm & Dự phòng',
-    subcategory: 'Quỹ Dự Phòng Khẩn Cấp (3-6 tháng)',
-    amount: 5000000,
-    type: TransactionType.expense,
-    date: DateTime.now().subtract(const Duration(days: 3, hours: 2)),
-    note: 'Trích quỹ dự phòng khẩn cấp',
-    savingsGoalId: 'sav-1',
-  ),
-  TransactionItem(
-    id: 'tx_init_3',
-    categoryId: 'home',
-    categoryName: 'Nhà cửa & Hóa đơn',
-    subcategory: 'Tiền thuê trọ / phòng ở',
-    amount: 3200000,
-    type: TransactionType.expense,
-    date: DateTime.now().subtract(const Duration(days: 3)),
-    note: 'Tiền thuê phòng tháng này',
-  ),
-  TransactionItem(
-    id: 'tx_init_4',
-    categoryId: 'savings',
-    categoryName: 'Tiết kiệm & Dự phòng',
-    subcategory: 'Mua sắm thiết bị & Du lịch',
-    amount: 2500000,
-    type: TransactionType.expense,
-    date: DateTime.now().subtract(const Duration(days: 2, hours: 5)),
-    note: 'Gửi tiết kiệm mua laptop mới',
-    savingsGoalId: 'sav-2',
-  ),
-  TransactionItem(
-    id: 'tx_init_5',
-    categoryId: 'food',
-    categoryName: 'Ăn uống',
-    subcategory: 'Đi chợ / Siêu thị rau thịt tươi',
-    amount: 250000,
-    type: TransactionType.expense,
-    date: DateTime.now().subtract(const Duration(days: 1, hours: 3)),
-    note: 'Mua thức ăn cho cả tuần',
-  ),
-  TransactionItem(
-    id: 'tx_init_6',
-    categoryId: 'transport',
-    categoryName: 'Đi lại',
-    subcategory: 'Đổ xăng xe máy (Đầy bình)',
-    amount: 70000,
-    type: TransactionType.expense,
-    date: DateTime.now().subtract(const Duration(hours: 6)),
-    note: 'Đổ xăng đi làm',
-  ),
-  TransactionItem(
-    id: 'tx_init_7',
-    categoryId: 'food',
-    categoryName: 'Ăn uống',
-    subcategory: 'Cơm trưa văn phòng',
-    amount: 45000,
-    type: TransactionType.expense,
-    date: DateTime.now().subtract(const Duration(hours: 2)),
-    note: 'Cơm trưa cùng đồng nghiệp',
-  ),
-];
+List<TransactionItem> _buildInitialTransactions() {
+  final now = DateTime.now();
+  final thisMonthStart = DateTime(now.year, now.month, 1, 8, 0);
+  final lastMonth = DateTime(now.year, now.month - 1, 1, 8, 0);
+  final twoMonthsAgo = DateTime(now.year, now.month - 2, 1, 8, 0);
+
+  String monthlyId(DateTime dt) =>
+      'monthly_income_${dt.year}_${dt.month.toString().padLeft(2, '0')}';
+
+  String label(DateTime dt) => '${dt.month.toString().padLeft(2, '0')}/${dt.year}';
+
+  return [
+    // Tháng hiện tại: Thu 18.000.000 - Chi 3.565.000 => Dư 14.435.000
+    TransactionItem(
+      id: 'tx_init_cur_lunch',
+      categoryId: 'food',
+      categoryName: 'Ăn uống',
+      subcategory: 'Cơm trưa văn phòng',
+      amount: 45000,
+      type: TransactionType.expense,
+      date: DateTime(now.year, now.month, now.day, 12, 0),
+      note: 'Cơm trưa cùng đồng nghiệp',
+    ),
+    TransactionItem(
+      id: 'tx_init_cur_gas',
+      categoryId: 'transport',
+      categoryName: 'Đi lại',
+      subcategory: 'Đổ xăng xe máy (Đầy bình)',
+      amount: 70000,
+      type: TransactionType.expense,
+      date: DateTime(now.year, now.month, now.day, 9, 0),
+      note: 'Đổ xăng đi làm',
+    ),
+    TransactionItem(
+      id: 'tx_init_cur_market',
+      categoryId: 'food',
+      categoryName: 'Ăn uống',
+      subcategory: 'Đi chợ / Siêu thị rau thịt tươi',
+      amount: 250000,
+      type: TransactionType.expense,
+      date: DateTime(now.year, now.month, now.day > 1 ? now.day - 1 : 1, 18, 0),
+      note: 'Mua thức ăn cho cả tuần',
+    ),
+    TransactionItem(
+      id: 'tx_init_cur_rent',
+      categoryId: 'home',
+      categoryName: 'Nhà cửa & Hóa đơn',
+      subcategory: 'Tiền thuê trọ / phòng ở',
+      amount: 3200000,
+      type: TransactionType.expense,
+      date: DateTime(now.year, now.month, 1, 10, 0),
+      note: 'Tiền thuê phòng tháng ${label(thisMonthStart)}',
+    ),
+    TransactionItem(
+      id: monthlyId(thisMonthStart),
+      categoryId: 'monthly_income',
+      categoryName: 'Thu nhập đầu tháng',
+      amount: 18000000,
+      type: TransactionType.income,
+      date: thisMonthStart,
+      note: 'Thu nhập đầu tháng ${label(thisMonthStart)}',
+    ),
+
+    // Tháng trước: Thu 18.000.000 - Chi 8.500.000 => Dư 9.500.000
+    TransactionItem(
+      id: 'tx_init_prev1_transport',
+      categoryId: 'transport',
+      categoryName: 'Đi lại',
+      subcategory: 'Đổ xăng & Grab',
+      amount: 500000,
+      type: TransactionType.expense,
+      date: DateTime(lastMonth.year, lastMonth.month, 20, 18, 0),
+      note: 'Chi phí đi lại tháng ${label(lastMonth)}',
+    ),
+    TransactionItem(
+      id: 'tx_init_prev1_food',
+      categoryId: 'food',
+      categoryName: 'Ăn uống',
+      subcategory: 'Ăn uống cả tháng',
+      amount: 4800000,
+      type: TransactionType.expense,
+      date: DateTime(lastMonth.year, lastMonth.month, 15, 19, 0),
+      note: 'Tổng ăn uống tháng ${label(lastMonth)}',
+    ),
+    TransactionItem(
+      id: 'tx_init_prev1_rent',
+      categoryId: 'home',
+      categoryName: 'Nhà cửa & Hóa đơn',
+      subcategory: 'Tiền thuê trọ / phòng ở',
+      amount: 3200000,
+      type: TransactionType.expense,
+      date: DateTime(lastMonth.year, lastMonth.month, 2, 10, 0),
+      note: 'Tiền thuê phòng tháng ${label(lastMonth)}',
+    ),
+    TransactionItem(
+      id: monthlyId(lastMonth),
+      categoryId: 'monthly_income',
+      categoryName: 'Thu nhập đầu tháng',
+      amount: 18000000,
+      type: TransactionType.income,
+      date: lastMonth,
+      note: 'Thu nhập đầu tháng ${label(lastMonth)}',
+    ),
+
+    // 2 tháng trước: Thu 17.000.000 - Chi 7.500.000 => Dư 9.500.000
+    TransactionItem(
+      id: 'tx_init_prev2_food',
+      categoryId: 'food',
+      categoryName: 'Ăn uống',
+      subcategory: 'Ăn uống cả tháng',
+      amount: 4300000,
+      type: TransactionType.expense,
+      date: DateTime(twoMonthsAgo.year, twoMonthsAgo.month, 16, 19, 0),
+      note: 'Tổng ăn uống tháng ${label(twoMonthsAgo)}',
+    ),
+    TransactionItem(
+      id: 'tx_init_prev2_rent',
+      categoryId: 'home',
+      categoryName: 'Nhà cửa & Hóa đơn',
+      subcategory: 'Tiền thuê trọ / phòng ở',
+      amount: 3200000,
+      type: TransactionType.expense,
+      date: DateTime(twoMonthsAgo.year, twoMonthsAgo.month, 2, 10, 0),
+      note: 'Tiền thuê phòng tháng ${label(twoMonthsAgo)}',
+    ),
+    TransactionItem(
+      id: monthlyId(twoMonthsAgo),
+      categoryId: 'monthly_income',
+      categoryName: 'Thu nhập đầu tháng',
+      amount: 17000000,
+      type: TransactionType.income,
+      date: twoMonthsAgo,
+      note: 'Thu nhập đầu tháng ${label(twoMonthsAgo)}',
+    ),
+  ];
+}
+
+final List<TransactionItem> initialTransactions = _buildInitialTransactions();

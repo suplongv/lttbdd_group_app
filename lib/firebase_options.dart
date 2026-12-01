@@ -52,28 +52,28 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyBePWGuCRRZ4DYrDybcgb2bCXeV7Z1O-w8',
-    appId: '1:1090654358131:android:cfb8ace8c39d8f98cdb806',
+    appId: '1:1090654358131:android:14391ce0203d7f86cdb806',
     messagingSenderId: '1090654358131',
     projectId: 'quytietkiem-1206f',
     storageBucket: 'quytietkiem-1206f.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBim5e9uLqXnty0g3hoWnsdquWK3bdjSh8',
-    appId: '1:1090654358131:ios:617ddf6bd8e9e054cdb806',
+    appId: '1:1090654358131:ios:46301f084a5411bccdb806',
     messagingSenderId: '1090654358131',
     projectId: 'quytietkiem-1206f',
     storageBucket: 'quytietkiem-1206f.firebasestorage.app',
-    iosBundleId: 'com.example.expensePlannerFlutter',
+    iosClientId: '1090654358131-mhauioi3icvmkqkjuo5hft7dnerls9av.apps.googleusercontent.com',
+    iosBundleId: 'vn.sochitieu.app',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyBim5e9uLqXnty0g3hoWnsdquWK3bdjSh8',
-    appId: '1:1090654358131:ios:617ddf6bd8e9e054cdb806',
+    appId: '1:1090654358131:ios:46301f084a5411bccdb806',
     messagingSenderId: '1090654358131',
     projectId: 'quytietkiem-1206f',
     storageBucket: 'quytietkiem-1206f.firebasestorage.app',
-    iosBundleId: 'com.example.expensePlannerFlutter',
+    iosClientId: '1090654358131-mhauioi3icvmkqkjuo5hft7dnerls9av.apps.googleusercontent.com',
+    iosBundleId: 'vn.sochitieu.app',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(

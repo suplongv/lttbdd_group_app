@@ -1,4 +1,4 @@
-package com.example.expense_planner_flutter
+package vn.sochitieu.app
 
 import io.flutter.embedding.android.FlutterActivity
 

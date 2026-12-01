@@ -1,11 +1,11 @@
 {
-    "name": "expense_planner_flutter",
-    "short_name": "expense_planner_flutter",
+    "name": "Sổ Chi Tiêu & Tích Lũy Thông Minh",
+    "short_name": "Sổ Chi Tiêu",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F8FAF7",
+    "theme_color": "#223B20",
+    "description": "Quản lý thu nhập đầu tháng, chi tiêu hằng ngày và tra cứu tích lũy cộng dồn.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

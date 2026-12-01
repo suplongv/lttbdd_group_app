@@ -81,6 +81,7 @@ class ExportService {
     required List<SavingsGoal> savingsGoals,
     required double totalIncome,
     required double totalExpense,
+    List<MonthlyAccumulationSummary> monthlySummaries = const [],
     String periodLabel = 'Tat ca',
   }) async {
     final doc = pw.Document();
@@ -105,7 +106,7 @@ class ExportService {
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 pw.Text(
-                  'SO CHI TIEU & QUY TIET KIEM THONG MINH',
+                  'SO CHI TIEU & TICH LUY CONG DON',
                   style: const pw.TextStyle(
                     color: PdfColors.white,
                     fontSize: 16,
@@ -130,13 +131,13 @@ class ExportService {
               pw.SizedBox(width: 10),
               _pdfStatBox('Tong chi tieu', toAsciiVietnamese(formatVND(totalExpense))),
               pw.SizedBox(width: 10),
-              _pdfStatBox('So du chenh lech', toAsciiVietnamese(formatVND(balance))),
+              _pdfStatBox('Tich luy cong don', toAsciiVietnamese(formatVND(balance))),
             ],
           ),
-          if (savingsGoals.isNotEmpty) ...[
+          if (monthlySummaries.isNotEmpty) ...[
             pw.SizedBox(height: 18),
             pw.Text(
-              'Muc tieu tiet kiem (${savingsGoals.length})',
+              'Bang tong ket tich luy cong don theo thang (${monthlySummaries.length} thang)',
               style: const pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
             ),
             pw.SizedBox(height: 6),
@@ -144,13 +145,43 @@ class ExportService {
               headerStyle: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10),
               cellStyle: const pw.TextStyle(fontSize: 9),
               headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
-              headers: const ['Ten quy', 'Hien co', 'Muc tieu', 'Tien do'],
+              headers: const [
+                'Thang',
+                'Thu dau thang',
+                'Da chi',
+                'Con du thang',
+                'Tich luy cong don',
+              ],
+              data: monthlySummaries.map((m) {
+                return [
+                  m.monthLabel,
+                  toAsciiVietnamese(formatVND(m.totalIncome)),
+                  toAsciiVietnamese(formatVND(m.totalExpense)),
+                  toAsciiVietnamese(formatVND(m.monthlyNet)),
+                  toAsciiVietnamese(formatVND(m.cumulativeTotal)),
+                ];
+              }).toList(),
+            ),
+          ],
+          if (savingsGoals.isNotEmpty) ...[
+            pw.SizedBox(height: 18),
+            pw.Text(
+              'Muc tieu tich luy tham chieu (${savingsGoals.length})',
+              style: const pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.SizedBox(height: 6),
+            pw.TableHelper.fromTextArray(
+              headerStyle: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10),
+              cellStyle: const pw.TextStyle(fontSize: 9),
+              headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
+              headers: const ['Ten muc tieu', 'Tich luy hien co', 'Muc tieu', 'Tien do'],
               data: savingsGoals.map((g) {
+                final accumulated = balance > 0 ? balance : 0.0;
                 return [
                   toAsciiVietnamese(g.name),
-                  toAsciiVietnamese(formatVND(g.currentAmount)),
+                  toAsciiVietnamese(formatVND(accumulated)),
                   toAsciiVietnamese(formatVND(g.targetAmount)),
-                  '${g.progressPercentage.toStringAsFixed(1)}%',
+                  '${g.progressForAmount(accumulated).toStringAsFixed(1)}%',
                 ];
               }).toList(),
             ),
@@ -228,6 +259,7 @@ class ExportService {
     required List<SavingsGoal> savingsGoals,
     required double totalIncome,
     required double totalExpense,
+    List<MonthlyAccumulationSummary> monthlySummaries = const [],
     String periodLabel = 'Tat ca',
   }) async {
     final now = DateTime.now();
@@ -238,6 +270,7 @@ class ExportService {
       savingsGoals: savingsGoals,
       totalIncome: totalIncome,
       totalExpense: totalExpense,
+      monthlySummaries: monthlySummaries,
       periodLabel: periodLabel,
     );
     return saveExportedFile(

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/expense_provider.dart';
 import '../models/models.dart';
+import '../providers/expense_provider.dart';
 
 class AddEntryScreen extends StatefulWidget {
   final bool initialIsIncome;
@@ -22,7 +22,6 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
   String? _selectedCategoryId;
-  String? _selectedSavingsGoalId;
   DateTime _selectedDate = DateTime.now();
 
   bool get _isEditing => widget.existingTransaction != null;
@@ -36,7 +35,6 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
       _amountController.text = tx.amount.toStringAsFixed(0);
       _noteController.text = tx.note;
       _selectedCategoryId = tx.type == TransactionType.expense ? tx.categoryId : null;
-      _selectedSavingsGoalId = tx.savingsGoalId;
       _selectedDate = tx.date;
     } else {
       _isIncome = widget.initialIsIncome;
@@ -71,7 +69,8 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
       final tx = widget.existingTransaction!;
       final categoryId = _isIncome
           ? 'income'
-          : (_selectedCategoryId ?? (provider.categories.isNotEmpty ? provider.categories.first.id : 'other'));
+          : (_selectedCategoryId ??
+              (provider.categories.isNotEmpty ? provider.categories.first.id : 'other'));
       final category = provider.categories.firstWhere(
         (c) => c.id == categoryId,
         orElse: () => ExpenseCategory(
@@ -91,16 +90,16 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
         categoryName: _isIncome ? 'Thu nhập' : category.name,
         note: _isIncome && note.isEmpty ? 'Thu nhập' : note,
         date: _selectedDate,
-        savingsGoalId: (!_isIncome && category.id == 'savings') ? _selectedSavingsGoalId : null,
       );
     } else if (_isIncome) {
       provider.addIncome(
         amount: amount,
-        note: note.isEmpty ? 'Thu nhập' : note,
+        note: note.isEmpty ? 'Thu nhập bổ sung' : note,
         date: _selectedDate,
       );
     } else {
-      final categoryId = _selectedCategoryId ?? (provider.categories.isNotEmpty ? provider.categories.first.id : 'other');
+      final categoryId = _selectedCategoryId ??
+          (provider.categories.isNotEmpty ? provider.categories.first.id : 'other');
       final category = provider.categories.firstWhere(
         (c) => c.id == categoryId,
         orElse: () => ExpenseCategory(
@@ -118,7 +117,6 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
         amount: amount,
         note: note,
         date: _selectedDate,
-        savingsGoalId: category.id == 'savings' ? _selectedSavingsGoalId : null,
       );
     }
 
@@ -151,12 +149,8 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<ExpenseProvider>();
     final categories = provider.categories;
-    final savingsGoals = provider.savingsGoals;
     if (_selectedCategoryId == null && categories.isNotEmpty) {
       _selectedCategoryId = categories.first.id;
-    }
-    if (_selectedSavingsGoalId == null && savingsGoals.isNotEmpty) {
-      _selectedSavingsGoalId = savingsGoals.first.id;
     }
 
     return Container(
@@ -246,7 +240,9 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
               const SizedBox(height: 14),
               DropdownButtonFormField<String>(
                 key: ValueKey('cat_$_selectedCategoryId'),
-                initialValue: _selectedCategoryId,
+                initialValue: categories.any((c) => c.id == _selectedCategoryId)
+                    ? _selectedCategoryId
+                    : (categories.isNotEmpty ? categories.first.id : null),
                 decoration: InputDecoration(
                   labelText: 'Danh mục chi tiêu',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -261,28 +257,6 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
                 }).toList(),
                 onChanged: (val) => setState(() => _selectedCategoryId = val),
               ),
-              if (_selectedCategoryId == 'savings' && savingsGoals.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('goal_$_selectedSavingsGoalId'),
-                  initialValue: savingsGoals.any((g) => g.id == _selectedSavingsGoalId)
-                      ? _selectedSavingsGoalId
-                      : savingsGoals.first.id,
-                  decoration: InputDecoration(
-                    labelText: 'Chọn quỹ tiết kiệm',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    filled: true,
-                    fillColor: const Color(0xFFF8FAF7),
-                  ),
-                  items: savingsGoals.map((goal) {
-                    return DropdownMenuItem(
-                      value: goal.id,
-                      child: Text(goal.name, overflow: TextOverflow.ellipsis),
-                    );
-                  }).toList(),
-                  onChanged: (val) => setState(() => _selectedSavingsGoalId = val),
-                ),
-              ],
             ],
             const SizedBox(height: 14),
             TextField(
