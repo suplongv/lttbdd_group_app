@@ -1,17 +1,26 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'providers/expense_provider.dart';
-import 'providers/auth_provider.dart';
-import 'screens/main_navigation_screen.dart';
-import 'screens/login_screen.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
+import 'providers/auth_provider.dart';
+import 'providers/expense_provider.dart';
+import 'screens/login_screen.dart';
+import 'screens/main_navigation_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // Bật Offline Persistence cho Cloud Firestore (hỗ trợ mượt khi mất mạng)
+  try {
+    FirebaseFirestore.instance.settings = const Settings(
+      persistenceEnabled: true,
+      cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+    );
+  } catch (_) {}
 
   runApp(const ExpensePlannerApp());
 }
@@ -28,7 +37,7 @@ class ExpensePlannerApp extends StatelessWidget {
           create: (_) => ExpenseProvider(),
           update: (_, auth, expenseProvider) {
             final provider = expenseProvider ?? ExpenseProvider();
-            provider.setCurrentUser(auth.user?.uid);
+            provider.setCurrentAppUser(auth.user);
             return provider;
           },
         ),

@@ -11,6 +11,12 @@ class AuthProvider extends ChangeNotifier {
 
   AuthProvider() {
     _user = _authService.currentUser;
+    _authService.authStateChanges.listen((updatedUser) {
+      if (_user?.uid != updatedUser?.uid) {
+        _user = updatedUser;
+        notifyListeners();
+      }
+    });
   }
 
   AppUser? get user => _user;
@@ -36,6 +42,26 @@ class AuthProvider extends ChangeNotifier {
       return false;
     } catch (e) {
       _errorMessage = 'Đã xảy ra lỗi không xác định. Vui lòng thử lại.';
+      _setLoading(false);
+      return false;
+    }
+  }
+
+  Future<bool> loginWithGoogle() async {
+    _setLoading(true);
+    _errorMessage = null;
+
+    try {
+      _user = await _authService.signInWithGoogle();
+      _setLoading(false);
+      notifyListeners();
+      return true;
+    } on AuthException catch (e) {
+      _errorMessage = e.message;
+      _setLoading(false);
+      return false;
+    } catch (e) {
+      _errorMessage = 'Đăng nhập Google không thành công. Vui lòng thử lại.';
       _setLoading(false);
       return false;
     }

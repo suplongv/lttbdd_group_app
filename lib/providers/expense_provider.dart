@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-import '../models/models.dart';
 import '../data/initial_data.dart';
+import '../models/models.dart';
+import '../models/user_model.dart';
+import '../services/firestore_service.dart';
 
 class _UserExpenseStore {
   List<TransactionItem> transactions;
@@ -25,29 +28,35 @@ class _UserExpenseStore {
     return _UserExpenseStore(
       transactions: [],
       presets: List.from(initialPresetItems),
-      savingsGoals: [
-        SavingsGoal(
-          id: 'sav-1',
-          name: 'Quỹ Dự Phòng Khẩn Cấp (3-6 tháng)',
-          targetAmount: 30000000,
-          currentAmount: 0,
-          icon: 'shield',
-          note: 'Tiền mặt an toàn đề phòng sự cố bất ngờ',
-        ),
-        SavingsGoal(
-          id: 'sav-2',
-          name: 'Mua sắm thiết bị & Du lịch',
-          targetAmount: 15000000,
-          currentAmount: 0,
-          icon: 'flight',
-          note: 'Tích lũy mua sắm',
-        ),
-      ],
+      savingsGoals: _buildCleanDefaultGoals(),
     );
+  }
+
+  static List<SavingsGoal> _buildCleanDefaultGoals() {
+    return [
+      SavingsGoal(
+        id: 'sav-1',
+        name: 'Quỹ Dự Phòng Khẩn Cấp (3-6 tháng)',
+        targetAmount: 30000000,
+        currentAmount: 0,
+        icon: 'shield',
+        note: 'Tiền mặt an toàn đề phòng sự cố bất ngờ',
+      ),
+      SavingsGoal(
+        id: 'sav-2',
+        name: 'Mua sắm thiết bị & Du lịch',
+        targetAmount: 15000000,
+        currentAmount: 0,
+        icon: 'flight',
+        note: 'Tích lũy mua sắm',
+      ),
+    ];
   }
 }
 
 class ExpenseProvider extends ChangeNotifier {
+  final FirestoreService _firestoreService = FirestoreService();
+
   final Map<String, _UserExpenseStore> _userStores = {
     'default': _UserExpenseStore.withInitialSampleData(),
     'user_demo_01': _UserExpenseStore.withInitialSampleData(),
@@ -57,6 +66,13 @@ class ExpenseProvider extends ChangeNotifier {
   String _currentUserId = 'default';
   final List<ExpenseCategory> _categories = List.from(initialCategories);
 
+  bool _isSyncing = false;
+  String? _syncError;
+
+  StreamSubscription<List<TransactionItem>>? _txSub;
+  StreamSubscription<List<SavingsGoal>>? _goalsSub;
+  StreamSubscription<List<PresetItem>>? _presetsSub;
+
   _UserExpenseStore get _currentStore {
     return _userStores.putIfAbsent(
       _currentUserId,
@@ -64,8 +80,16 @@ class ExpenseProvider extends ChangeNotifier {
     );
   }
 
-  /// Đồng bộ dữ liệu theo tài khoản người dùng đang đăng nhập
-  void setCurrentUser(String? uid) {
+  bool get isSyncing => _isSyncing;
+  String? get syncError => _syncError;
+
+  /// Đồng bộ dữ liệu theo `AppUser` (ưu tiên dùng từ `ChangeNotifierProxyProvider`)
+  void setCurrentAppUser(AppUser? user) {
+    setCurrentUser(user?.uid, appUser: user);
+  }
+
+  /// Đồng bộ dữ liệu theo `uid` người dùng đang đăng nhập
+  void setCurrentUser(String? uid, {AppUser? appUser}) {
     final nextUserId = (uid == null || uid.isEmpty) ? 'default' : uid;
     if (_currentUserId != nextUserId) {
       _currentUserId = nextUserId;
@@ -73,8 +97,150 @@ class ExpenseProvider extends ChangeNotifier {
         _currentUserId,
         () => _UserExpenseStore.cleanDefault(),
       );
+      _cancelSubscriptions();
+
+      if (_firestoreService.canSyncUid(_currentUserId)) {
+        _startFirestoreSync(_currentUserId, appUser: appUser);
+      } else {
+        _isSyncing = false;
+        _syncError = null;
+      }
+
       notifyListeners();
     }
+  }
+
+  void _cancelSubscriptions() {
+    _txSub?.cancel();
+    _goalsSub?.cancel();
+    _presetsSub?.cancel();
+    _txSub = null;
+    _goalsSub = null;
+    _presetsSub = null;
+  }
+
+  void _startFirestoreSync(String uid, {AppUser? appUser}) {
+    _isSyncing = true;
+    _syncError = null;
+
+    unawaited(
+      _initAndSubscribe(uid, appUser: appUser),
+    );
+  }
+
+  Future<void> _initAndSubscribe(String uid, {AppUser? appUser}) async {
+    try {
+      await _firestoreService.ensureUserInitialized(
+        uid: uid,
+        user: appUser,
+        defaultGoals: _UserExpenseStore._buildCleanDefaultGoals(),
+        defaultPresets: List.from(initialPresetItems),
+      );
+    } catch (e, st) {
+      debugPrint('Firestore initialization error: $e\n$st');
+      if (_currentUserId == uid) {
+        _syncError = 'Không thể đồng bộ khởi tạo dữ liệu Cloud: $e';
+        _isSyncing = false;
+        notifyListeners();
+      }
+      return;
+    }
+
+    if (_currentUserId != uid) return;
+
+    _txSub = _firestoreService.watchTransactions(uid).listen(
+      (items) {
+        if (_currentUserId != uid) return;
+        _currentStore.transactions = items;
+        _isSyncing = false;
+        _syncError = null;
+        notifyListeners();
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint('Firestore transactions stream error: $error\n$stackTrace');
+        if (_currentUserId == uid) {
+          _isSyncing = false;
+          _syncError = 'Lỗi đồng bộ giao dịch từ Firestore.';
+          notifyListeners();
+        }
+      },
+    );
+
+    _goalsSub = _firestoreService.watchSavingsGoals(uid).listen(
+      (goals) {
+        if (_currentUserId != uid) return;
+        if (goals.isNotEmpty) {
+          _currentStore.savingsGoals = goals;
+        }
+        _isSyncing = false;
+        _syncError = null;
+        notifyListeners();
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint('Firestore savings_goals stream error: $error\n$stackTrace');
+        if (_currentUserId == uid) {
+          _isSyncing = false;
+          _syncError = 'Lỗi đồng bộ quỹ tiết kiệm từ Firestore.';
+          notifyListeners();
+        }
+      },
+    );
+
+    _presetsSub = _firestoreService.watchPresets(uid).listen(
+      (presets) {
+        if (_currentUserId != uid) return;
+        if (presets.isNotEmpty) {
+          _currentStore.presets = presets;
+        }
+        _isSyncing = false;
+        _syncError = null;
+        notifyListeners();
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint('Firestore presets stream error: $error\n$stackTrace');
+        if (_currentUserId == uid) {
+          _isSyncing = false;
+          _syncError = 'Lỗi đồng bộ mục mẫu từ Firestore.';
+          notifyListeners();
+        }
+      },
+    );
+  }
+
+  /// Tải lại dữ liệu từ Cloud Firestore (dùng cho thao tác kéo để làm mới)
+  Future<void> refreshFromCloud() async {
+    final uid = _currentUserId;
+    if (!_firestoreService.canSyncUid(uid)) return;
+
+    _isSyncing = true;
+    _syncError = null;
+    notifyListeners();
+
+    try {
+      final data = await _firestoreService.fetchAllUserData(uid);
+      if (data != null && _currentUserId == uid) {
+        _currentStore.transactions = data.transactions;
+        if (data.goals.isNotEmpty) {
+          _currentStore.savingsGoals = data.goals;
+        }
+        if (data.presets.isNotEmpty) {
+          _currentStore.presets = data.presets;
+        }
+      }
+      _syncError = null;
+    } catch (e, st) {
+      debugPrint('Firestore manual refresh error: $e\n$st');
+      _syncError = 'Không thể làm mới dữ liệu từ Firestore.';
+    } finally {
+      _isSyncing = false;
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _cancelSubscriptions();
+    super.dispose();
   }
 
   List<TransactionItem> get transactions => _currentStore.transactions;
@@ -142,6 +308,20 @@ class ExpenseProvider extends ChangeNotifier {
     savingsGoals[goalIndex] = goal.copyWith(currentAmount: updatedAmount);
   }
 
+  void _runCloudTask(Future<void> Function(String uid) task) {
+    final uid = _currentUserId;
+    if (!_firestoreService.canSyncUid(uid)) return;
+    unawaited(
+      task(uid).catchError((Object e, StackTrace st) {
+        debugPrint('Firestore write error: $e\n$st');
+        if (_currentUserId == uid) {
+          _syncError = 'Lỗi lưu dữ liệu lên Firestore.';
+          notifyListeners();
+        }
+      }),
+    );
+  }
+
   void addIncome({
     required double amount,
     String note = 'Thu nhập',
@@ -160,7 +340,19 @@ class ExpenseProvider extends ChangeNotifier {
       savingsGoalId: savingsGoalId,
     );
     transactions.insert(0, newTx);
+
+    final updatedGoals = <SavingsGoal>[];
+    if (savingsGoalId != null && savingsGoalId.isNotEmpty) {
+      final idx = _resolveSavingsGoalIndex(savingsGoalId: savingsGoalId);
+      if (idx != -1) {
+        updatedGoals.add(savingsGoals[idx]);
+      }
+    }
+
     notifyListeners();
+    _runCloudTask(
+      (uid) => _firestoreService.saveTransactionAndGoals(uid, newTx, updatedGoals),
+    );
   }
 
   void addExpense({
@@ -177,6 +369,7 @@ class ExpenseProvider extends ChangeNotifier {
 
     String? resolvedGoalId = savingsGoalId;
     String? resolvedSubcategory = subcategory;
+    final updatedGoals = <SavingsGoal>[];
 
     if (categoryId == 'savings') {
       final goalIdx = _resolveSavingsGoalIndex(
@@ -190,6 +383,7 @@ class ExpenseProvider extends ChangeNotifier {
         if (syncSavings) {
           _adjustSavingsGoalBalance(goalIdx, amount);
         }
+        updatedGoals.add(savingsGoals[goalIdx]);
       }
     }
 
@@ -206,6 +400,9 @@ class ExpenseProvider extends ChangeNotifier {
     );
     transactions.insert(0, newTx);
     notifyListeners();
+    _runCloudTask(
+      (uid) => _firestoreService.saveTransactionAndGoals(uid, newTx, updatedGoals),
+    );
   }
 
   void updateTransaction({
@@ -217,12 +414,14 @@ class ExpenseProvider extends ChangeNotifier {
     String? subcategory,
     String? note,
     DateTime? date,
+    String? savingsGoalId,
   }) {
     if (amount <= 0) return;
     final index = transactions.indexWhere((t) => t.id == id);
     if (index == -1) return;
 
     final oldTx = transactions[index];
+    final touchedGoalIndices = <int>{};
 
     // Hoàn tác tác động cũ lên quỹ tiết kiệm (nếu có)
     if (oldTx.type == TransactionType.expense &&
@@ -231,12 +430,18 @@ class ExpenseProvider extends ChangeNotifier {
         savingsGoalId: oldTx.savingsGoalId,
         subcategory: oldTx.subcategory,
       );
-      _adjustSavingsGoalBalance(oldGoalIdx, -oldTx.amount);
+      if (oldGoalIdx != -1) {
+        _adjustSavingsGoalBalance(oldGoalIdx, -oldTx.amount);
+        touchedGoalIndices.add(oldGoalIdx);
+      }
     } else if (oldTx.type == TransactionType.income && oldTx.savingsGoalId != null) {
       final oldGoalIdx = _resolveSavingsGoalIndex(
         savingsGoalId: oldTx.savingsGoalId,
       );
-      _adjustSavingsGoalBalance(oldGoalIdx, oldTx.amount);
+      if (oldGoalIdx != -1) {
+        _adjustSavingsGoalBalance(oldGoalIdx, oldTx.amount);
+        touchedGoalIndices.add(oldGoalIdx);
+      }
     }
 
     final newCategoryId = type == TransactionType.income
@@ -247,30 +452,34 @@ class ExpenseProvider extends ChangeNotifier {
         : (categoryName ?? oldTx.categoryName);
 
     String? newGoalId;
-    String? newSubcategory = type == TransactionType.income ? null : (subcategory ?? oldTx.subcategory);
+    String? newSubcategory =
+        type == TransactionType.income ? null : (subcategory ?? oldTx.subcategory);
 
     // Áp dụng tác động mới lên quỹ tiết kiệm (nếu có)
     if (type == TransactionType.expense && newCategoryId == 'savings') {
       final newGoalIdx = _resolveSavingsGoalIndex(
-        savingsGoalId: oldTx.savingsGoalId,
+        savingsGoalId: savingsGoalId ?? oldTx.savingsGoalId,
         subcategory: newSubcategory,
       );
       if (newGoalIdx != -1) {
         newGoalId = savingsGoals[newGoalIdx].id;
-        newSubcategory ??= savingsGoals[newGoalIdx].name;
+        newSubcategory = savingsGoals[newGoalIdx].name;
         _adjustSavingsGoalBalance(newGoalIdx, amount);
+        touchedGoalIndices.add(newGoalIdx);
       }
-    } else if (type == TransactionType.income && oldTx.savingsGoalId != null) {
+    } else if (type == TransactionType.income &&
+        (savingsGoalId ?? oldTx.savingsGoalId) != null) {
       final newGoalIdx = _resolveSavingsGoalIndex(
-        savingsGoalId: oldTx.savingsGoalId,
+        savingsGoalId: savingsGoalId ?? oldTx.savingsGoalId,
       );
       if (newGoalIdx != -1) {
         newGoalId = savingsGoals[newGoalIdx].id;
         _adjustSavingsGoalBalance(newGoalIdx, -amount);
+        touchedGoalIndices.add(newGoalIdx);
       }
     }
 
-    transactions[index] = TransactionItem(
+    final updatedTx = TransactionItem(
       id: oldTx.id,
       categoryId: newCategoryId,
       categoryName: newCategoryName,
@@ -281,8 +490,16 @@ class ExpenseProvider extends ChangeNotifier {
       note: note ?? oldTx.note,
       savingsGoalId: newGoalId,
     );
+    transactions[index] = updatedTx;
+
+    final updatedGoals = [
+      for (final idx in touchedGoalIndices) savingsGoals[idx],
+    ];
 
     notifyListeners();
+    _runCloudTask(
+      (uid) => _firestoreService.saveTransactionAndGoals(uid, updatedTx, updatedGoals),
+    );
   }
 
   void deleteTransaction(String id) {
@@ -290,6 +507,7 @@ class ExpenseProvider extends ChangeNotifier {
     if (index == -1) return;
 
     final tx = transactions[index];
+    final updatedGoals = <SavingsGoal>[];
 
     // Đồng bộ lại số dư quỹ tiết kiệm khi xóa giao dịch nạp/rút quỹ
     if (tx.type == TransactionType.expense &&
@@ -298,16 +516,25 @@ class ExpenseProvider extends ChangeNotifier {
         savingsGoalId: tx.savingsGoalId,
         subcategory: tx.subcategory,
       );
-      _adjustSavingsGoalBalance(goalIdx, -tx.amount);
+      if (goalIdx != -1) {
+        _adjustSavingsGoalBalance(goalIdx, -tx.amount);
+        updatedGoals.add(savingsGoals[goalIdx]);
+      }
     } else if (tx.type == TransactionType.income && tx.savingsGoalId != null) {
       final goalIdx = _resolveSavingsGoalIndex(
         savingsGoalId: tx.savingsGoalId,
       );
-      _adjustSavingsGoalBalance(goalIdx, tx.amount);
+      if (goalIdx != -1) {
+        _adjustSavingsGoalBalance(goalIdx, tx.amount);
+        updatedGoals.add(savingsGoals[goalIdx]);
+      }
     }
 
     transactions.removeAt(index);
     notifyListeners();
+    _runCloudTask(
+      (uid) => _firestoreService.deleteTransactionAndSyncGoals(uid, id, updatedGoals),
+    );
   }
 
   void quickRecordPreset(PresetItem preset) {
@@ -335,8 +562,10 @@ class ExpenseProvider extends ChangeNotifier {
     if (newPrice <= 0) return;
     final index = presets.indexWhere((p) => p.id == presetId);
     if (index != -1) {
-      presets[index] = presets[index].copyWith(price: newPrice);
+      final updated = presets[index].copyWith(price: newPrice);
+      presets[index] = updated;
       notifyListeners();
+      _runCloudTask((uid) => _firestoreService.savePreset(uid, updated));
     }
   }
 
@@ -348,18 +577,21 @@ class ExpenseProvider extends ChangeNotifier {
   }) {
     final index = presets.indexWhere((p) => p.id == presetId);
     if (index != -1) {
-      presets[index] = presets[index].copyWith(
+      final updated = presets[index].copyWith(
         name: name,
         price: price,
         unit: unit,
       );
+      presets[index] = updated;
       notifyListeners();
+      _runCloudTask((uid) => _firestoreService.savePreset(uid, updated));
     }
   }
 
   void deletePresetItem(String presetId) {
     presets.removeWhere((p) => p.id == presetId);
     notifyListeners();
+    _runCloudTask((uid) => _firestoreService.deletePreset(uid, presetId));
   }
 
   void addPresetItem({
@@ -379,6 +611,7 @@ class ExpenseProvider extends ChangeNotifier {
     );
     presets.add(newItem);
     notifyListeners();
+    _runCloudTask((uid) => _firestoreService.savePreset(uid, newItem));
   }
 
   void depositToSavings(String goalId, double amount) {
@@ -406,7 +639,8 @@ class ExpenseProvider extends ChangeNotifier {
     final index = savingsGoals.indexWhere((g) => g.id == goalId);
     if (index != -1) {
       final goal = savingsGoals[index];
-      final actualWithdrawn = amount > goal.currentAmount ? goal.currentAmount : amount;
+      final actualWithdrawn =
+          amount > goal.currentAmount ? goal.currentAmount : amount;
       if (actualWithdrawn <= 0) return;
       savingsGoals[index] = goal.copyWith(
         currentAmount: goal.currentAmount - actualWithdrawn,
@@ -419,8 +653,54 @@ class ExpenseProvider extends ChangeNotifier {
     }
   }
 
-  void resetToCleanDefault() {
-    _userStores[_currentUserId] = _UserExpenseStore.cleanDefault();
+  void addSavingsGoal({
+    required String name,
+    required double targetAmount,
+    String note = '',
+  }) {
+    if (name.trim().isEmpty || targetAmount <= 0) return;
+    final newGoal = SavingsGoal(
+      id: 'sav_${DateTime.now().microsecondsSinceEpoch}',
+      name: name.trim(),
+      targetAmount: targetAmount,
+      currentAmount: 0,
+      icon: 'savings',
+      note: note.trim(),
+    );
+    savingsGoals.add(newGoal);
     notifyListeners();
+    _runCloudTask((uid) => _firestoreService.saveSavingsGoal(uid, newGoal));
+  }
+
+  void updateSavingsGoal(
+    String goalId, {
+    String? name,
+    double? targetAmount,
+    String? note,
+  }) {
+    final index = savingsGoals.indexWhere((g) => g.id == goalId);
+    if (index != -1) {
+      final updated = savingsGoals[index].copyWith(
+        name: name,
+        targetAmount: targetAmount,
+        note: note,
+      );
+      savingsGoals[index] = updated;
+      notifyListeners();
+      _runCloudTask((uid) => _firestoreService.saveSavingsGoal(uid, updated));
+    }
+  }
+
+  void resetToCleanDefault() {
+    final cleanStore = _UserExpenseStore.cleanDefault();
+    _userStores[_currentUserId] = cleanStore;
+    notifyListeners();
+    _runCloudTask(
+      (uid) => _firestoreService.resetUserData(
+        uid,
+        cleanGoals: cleanStore.savingsGoals,
+        defaultPresets: cleanStore.presets,
+      ),
+    );
   }
 }

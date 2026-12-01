@@ -125,6 +125,104 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  void _showSavingsGoalFormDialog(
+    BuildContext context,
+    ExpenseProvider provider, {
+    SavingsGoal? existingGoal,
+  }) {
+    final isEditing = existingGoal != null;
+    final nameCtrl = TextEditingController(text: existingGoal?.name ?? '');
+    final targetCtrl = TextEditingController(
+      text: existingGoal != null ? existingGoal.targetAmount.toStringAsFixed(0) : '',
+    );
+    final noteCtrl = TextEditingController(text: existingGoal?.note ?? '');
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          isEditing ? 'Chỉnh sửa quỹ tiết kiệm' : 'Thêm quỹ tiết kiệm mới',
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Tên quỹ tiết kiệm',
+                  hintText: 'VD: Quỹ mua xe, Quỹ học tập...',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: targetCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Mục tiêu tích lũy (₫)',
+                  hintText: 'VD: 20000000',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: noteCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Ghi chú',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Hủy')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF223B20),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              final name = nameCtrl.text.trim();
+              final target = double.tryParse(
+                targetCtrl.text.trim().replaceAll(',', '').replaceAll('.', ''),
+              );
+              final note = noteCtrl.text.trim();
+              if (name.isNotEmpty && target != null && target > 0) {
+                if (isEditing) {
+                  provider.updateSavingsGoal(
+                    existingGoal.id,
+                    name: name,
+                    targetAmount: target,
+                    note: note,
+                  );
+                } else {
+                  provider.addSavingsGoal(
+                    name: name,
+                    targetAmount: target,
+                    note: note,
+                  );
+                }
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      isEditing ? 'Đã cập nhật quỹ "$name"' : 'Đã tạo quỹ "$name"',
+                    ),
+                    backgroundColor: const Color(0xFF223B20),
+                  ),
+                );
+              }
+            },
+            child: Text(isEditing ? 'Lưu' : 'Tạo quỹ'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _confirmLogout(BuildContext context, AuthProvider authProvider) {
     showDialog(
       context: context,
@@ -178,10 +276,15 @@ class ProfileScreen extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const CircleAvatar(
+                  CircleAvatar(
                     radius: 28,
-                    backgroundColor: Color(0xFF223B20),
-                    child: Icon(Icons.person, color: Color(0xFFD6E6B8), size: 32),
+                    backgroundColor: const Color(0xFF223B20),
+                    backgroundImage: (user?.photoUrl != null && user!.photoUrl!.isNotEmpty)
+                        ? NetworkImage(user.photoUrl!)
+                        : null,
+                    child: (user?.photoUrl == null || user!.photoUrl!.isEmpty)
+                        ? const Icon(Icons.person, color: Color(0xFFD6E6B8), size: 32)
+                        : null,
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -207,9 +310,25 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
             // 2. Savings Goals List
-            const Text(
-              'Mục tiêu tiết kiệm & Quỹ dự phòng',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF223B20)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Mục tiêu tiết kiệm & Quỹ dự phòng',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF223B20)),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () => _showSavingsGoalFormDialog(context, provider),
+                  icon: const Icon(Icons.add_circle_outline_rounded, size: 16),
+                  label: const Text('Thêm quỹ'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF223B20),
+                    textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 12),
             ListView.separated(
@@ -238,6 +357,18 @@ class ProfileScreen extends StatelessWidget {
                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                             ),
                           ),
+                          IconButton(
+                            icon: Icon(Icons.edit_outlined, size: 16, color: Colors.grey.shade600),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            tooltip: 'Chỉnh sửa mục tiêu',
+                            onPressed: () => _showSavingsGoalFormDialog(
+                              context,
+                              provider,
+                              existingGoal: goal,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
                           Text(
                             '${goal.progressPercentage.toStringAsFixed(1)}%',
                             style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF223B20)),

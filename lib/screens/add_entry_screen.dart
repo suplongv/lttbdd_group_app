@@ -22,6 +22,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
   String? _selectedCategoryId;
+  String? _selectedSavingsGoalId;
   DateTime _selectedDate = DateTime.now();
 
   bool get _isEditing => widget.existingTransaction != null;
@@ -35,6 +36,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
       _amountController.text = tx.amount.toStringAsFixed(0);
       _noteController.text = tx.note;
       _selectedCategoryId = tx.type == TransactionType.expense ? tx.categoryId : null;
+      _selectedSavingsGoalId = tx.savingsGoalId;
       _selectedDate = tx.date;
     } else {
       _isIncome = widget.initialIsIncome;
@@ -89,6 +91,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
         categoryName: _isIncome ? 'Thu nhập' : category.name,
         note: _isIncome && note.isEmpty ? 'Thu nhập' : note,
         date: _selectedDate,
+        savingsGoalId: (!_isIncome && category.id == 'savings') ? _selectedSavingsGoalId : null,
       );
     } else if (_isIncome) {
       provider.addIncome(
@@ -115,6 +118,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
         amount: amount,
         note: note,
         date: _selectedDate,
+        savingsGoalId: category.id == 'savings' ? _selectedSavingsGoalId : null,
       );
     }
 
@@ -145,9 +149,14 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final categories = context.watch<ExpenseProvider>().categories;
+    final provider = context.watch<ExpenseProvider>();
+    final categories = provider.categories;
+    final savingsGoals = provider.savingsGoals;
     if (_selectedCategoryId == null && categories.isNotEmpty) {
       _selectedCategoryId = categories.first.id;
+    }
+    if (_selectedSavingsGoalId == null && savingsGoals.isNotEmpty) {
+      _selectedSavingsGoalId = savingsGoals.first.id;
     }
 
     return Container(
@@ -251,6 +260,27 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
                 }).toList(),
                 onChanged: (val) => setState(() => _selectedCategoryId = val),
               ),
+              if (_selectedCategoryId == 'savings' && savingsGoals.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                DropdownButtonFormField<String>(
+                  value: savingsGoals.any((g) => g.id == _selectedSavingsGoalId)
+                      ? _selectedSavingsGoalId
+                      : savingsGoals.first.id,
+                  decoration: InputDecoration(
+                    labelText: 'Chọn quỹ tiết kiệm',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAF7),
+                  ),
+                  items: savingsGoals.map((goal) {
+                    return DropdownMenuItem(
+                      value: goal.id,
+                      child: Text(goal.name, overflow: TextOverflow.ellipsis),
+                    );
+                  }).toList(),
+                  onChanged: (val) => setState(() => _selectedSavingsGoalId = val),
+                ),
+              ],
             ],
             const SizedBox(height: 14),
             TextField(

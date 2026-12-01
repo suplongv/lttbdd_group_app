@@ -1,0 +1,267 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Database: (default) (Standard Edition) - Project: quytietkiem-1206f
+//
+// Collection: users
+// Document ID: {userId} (must match authenticated request.auth.uid)
+// Fields:
+//   - email: string (required, max 254 chars) - user email address
+//   - displayName: string (required, 1..100 chars) - display name
+//   - photoUrl: string | null (optional, max 1024 chars when non-null) - avatar URL
+//   - initialized: bool (optional) - whether starter data was seeded
+//   - createdAt: timestamp (optional, immutable once set) - account creation timestamp
+//   - updatedAt: timestamp (required) - last profile update timestamp
+//
+// Subcollection: users/{userId}/transactions
+// Document ID: {txId}
+// Fields:
+//   - categoryId: string (required, 1..64 chars) - category identifier
+//   - categoryName: string (required, 1..100 chars) - category display name
+//   - subcategory: string | null (optional, max 150 chars when non-null) - item/subcategory name
+//   - amount: number (required, > 0 and <= 1000000000000) - transaction amount
+//   - type: string (required, 'income' or 'expense') - transaction type
+//   - date: timestamp (required) - transaction timestamp
+//   - note: string (required, max 500 chars) - transaction note
+//   - savingsGoalId: string | null (optional, max 100 chars when non-null) - linked savings goal ID
+//   - updatedAt: timestamp (optional) - last update timestamp
+//
+// Subcollection: users/{userId}/savings_goals
+// Document ID: {goalId}
+// Fields:
+//   - name: string (required, 1..150 chars) - goal name
+//   - targetAmount: number (required, > 0 and <= 1000000000000) - goal target amount
+//   - currentAmount: number (required, >= 0 and <= 1000000000000) - current saved amount
+//   - icon: string | null (optional, max 64 chars when non-null) - icon identifier
+//   - note: string (required, max 500 chars) - goal note
+//   - updatedAt: timestamp (optional) - last update timestamp
+//
+// Subcollection: users/{userId}/presets
+// Document ID: {presetId}
+// Fields:
+//   - categoryId: string (required, 1..64 chars) - parent category identifier
+//   - name: string (required, 1..150 chars) - preset item name
+//   - price: number (required, > 0 and <= 1000000000000) - actual/self-prepared price
+//   - marketPrice: number (required, >= 0 and <= 1000000000000) - market comparison price
+//   - unit: string (required, 1..50 chars) - unit label
+//   - description: string | null (optional, max 500 chars when non-null) - preset description
+//   - updatedAt: timestamp (optional) - last update timestamp
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions (Pure Boolean Logic Only - No Ternary ?:)
+    // ===============================================================
+
+    // Check if the caller is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the caller is the authenticated owner of {userId}
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validate that the payload contains only allowed keys
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Validate that all required keys are present in the payload
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Validate required string field length bounds
+    function validStringLength(data, field, minLen, maxLen) {
+      return data[field] is string &&
+             data[field].size() >= minLen &&
+             data[field].size() <= maxLen;
+    }
+
+    // Validate optional string field that may be omitted or null
+    function isValidOptionalNullableString(data, field, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Validate optional timestamp field (if present, must be a timestamp)
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    // Validate strictly positive bounded number (> 0 and <= maxVal)
+    function isPositiveBoundedNumber(data, field, maxVal) {
+      return data[field] is number &&
+             data[field] > 0 &&
+             data[field] <= maxVal;
+    }
+
+    // Validate non-negative bounded number (>= 0 and <= maxVal)
+    function isNonNegativeBoundedNumber(data, field, maxVal) {
+      return data[field] is number &&
+             data[field] >= 0 &&
+             data[field] <= maxVal;
+    }
+
+    // ===============================================================
+    // Domain Validators (Applied on Both Create and Update)
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(data, [
+               'email',
+               'displayName',
+               'photoUrl',
+               'initialized',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             hasRequiredFields(data, ['email', 'displayName', 'updatedAt']) &&
+             validStringLength(data, 'email', 0, 254) &&
+             validStringLength(data, 'displayName', 1, 100) &&
+             isValidOptionalNullableString(data, 'photoUrl', 1024) &&
+             (!('initialized' in data) || data.initialized is bool) &&
+             isValidOptionalTimestamp(data, 'createdAt') &&
+             data.updatedAt is timestamp;
+    }
+
+    // Protect createdAt from modification once set
+    function isUserImmutableUnchanged() {
+      return !('createdAt' in resource.data) ||
+             ('createdAt' in request.resource.data &&
+              request.resource.data.createdAt == resource.data.createdAt);
+    }
+
+    function isValidTransaction(data) {
+      return hasOnlyAllowedFields(data, [
+               'categoryId',
+               'categoryName',
+               'subcategory',
+               'amount',
+               'type',
+               'date',
+               'note',
+               'savingsGoalId',
+               'updatedAt'
+             ]) &&
+             hasRequiredFields(data, [
+               'categoryId',
+               'categoryName',
+               'amount',
+               'type',
+               'date',
+               'note'
+             ]) &&
+             validStringLength(data, 'categoryId', 1, 64) &&
+             validStringLength(data, 'categoryName', 1, 100) &&
+             isValidOptionalNullableString(data, 'subcategory', 150) &&
+             isPositiveBoundedNumber(data, 'amount', 1000000000000) &&
+             data.type is string &&
+             data.type in ['income', 'expense'] &&
+             data.date is timestamp &&
+             validStringLength(data, 'note', 0, 500) &&
+             isValidOptionalNullableString(data, 'savingsGoalId', 100) &&
+             isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidSavingsGoal(data) {
+      return hasOnlyAllowedFields(data, [
+               'name',
+               'targetAmount',
+               'currentAmount',
+               'icon',
+               'note',
+               'updatedAt'
+             ]) &&
+             hasRequiredFields(data, [
+               'name',
+               'targetAmount',
+               'currentAmount',
+               'note'
+             ]) &&
+             validStringLength(data, 'name', 1, 150) &&
+             isPositiveBoundedNumber(data, 'targetAmount', 1000000000000) &&
+             isNonNegativeBoundedNumber(data, 'currentAmount', 1000000000000) &&
+             isValidOptionalNullableString(data, 'icon', 64) &&
+             validStringLength(data, 'note', 0, 500) &&
+             isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidPreset(data) {
+      return hasOnlyAllowedFields(data, [
+               'categoryId',
+               'name',
+               'price',
+               'marketPrice',
+               'unit',
+               'description',
+               'updatedAt'
+             ]) &&
+             hasRequiredFields(data, [
+               'categoryId',
+               'name',
+               'price',
+               'marketPrice',
+               'unit'
+             ]) &&
+             validStringLength(data, 'categoryId', 1, 64) &&
+             validStringLength(data, 'name', 1, 150) &&
+             isPositiveBoundedNumber(data, 'price', 1000000000000) &&
+             isNonNegativeBoundedNumber(data, 'marketPrice', 1000000000000) &&
+             validStringLength(data, 'unit', 1, 50) &&
+             isValidOptionalNullableString(data, 'description', 500) &&
+             isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Strict owner-only read; list explicitly denied to prevent user enumeration
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) &&
+                       isValidUser(request.resource.data) &&
+                       isUserImmutableUnchanged();
+      allow delete: if false;
+
+      match /transactions/{txId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+                                 isValidTransaction(request.resource.data);
+      }
+
+      match /savings_goals/{goalId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+                                 isValidSavingsGoal(request.resource.data);
+      }
+
+      match /presets/{presetId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+                                 isValidPreset(request.resource.data);
+      }
+    }
+
+    // ===============================================================
+    // Default Deny Fallback
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

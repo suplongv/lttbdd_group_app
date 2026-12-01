@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
@@ -48,6 +49,22 @@ class _LoginScreenState extends State<LoginScreen> {
     _emailController.text = 'demo@gmail.com';
     _passwordController.text = 'password123';
     _handleLogin();
+  }
+
+  void _handleGoogleLogin() async {
+    final authProvider = context.read<AuthProvider>();
+    final success = await authProvider.loginWithGoogle();
+
+    if (!mounted) return;
+
+    if (!success && authProvider.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(authProvider.errorMessage!),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
   }
 
   void _showForgotPasswordDialog() {
@@ -291,21 +308,88 @@ class _LoginScreenState extends State<LoginScreen> {
 
                         const SizedBox(height: 16),
 
-                        // Demo Quick Login Button
-                        OutlinedButton.icon(
-                          onPressed: authProvider.isLoading ? null : _fillDemoAccount,
-                          icon: const Icon(Icons.flash_on_rounded, size: 18, color: Colors.orange),
-                          label: const Text(
-                            'Đăng nhập nhanh với tài khoản Demo',
-                            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                          ),
+                        Row(
+                          children: [
+                            Expanded(child: Divider(color: Colors.grey.shade300)),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              child: Text(
+                                'HOẶC',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.grey.shade500,
+                                ),
+                              ),
+                            ),
+                            Expanded(child: Divider(color: Colors.grey.shade300)),
+                          ],
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        // Google Sign-In Button
+                        OutlinedButton(
+                          onPressed: authProvider.isLoading ? null : _handleGoogleLogin,
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF223B20),
-                            side: const BorderSide(color: Color(0xFF223B20), width: 1.2),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            backgroundColor: Colors.white,
+                            foregroundColor: Colors.black87,
+                            side: BorderSide(color: Colors.grey.shade300, width: 1.2),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 22,
+                                height: 22,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: const Color(0xFF4285F4), width: 1.8),
+                                ),
+                                child: const Text(
+                                  'G',
+                                  style: TextStyle(
+                                    color: Color(0xFF4285F4),
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              const Text(
+                                'Đăng nhập bằng Google',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
+
+                        if (!kReleaseMode) ...[
+                          const SizedBox(height: 10),
+
+                          // Demo Quick Login Button (chỉ hiển thị ở Debug/Profile)
+                          OutlinedButton.icon(
+                            onPressed: authProvider.isLoading ? null : _fillDemoAccount,
+                            icon: const Icon(Icons.flash_on_rounded, size: 18, color: Colors.orange),
+                            label: const Text(
+                              'Đăng nhập nhanh với tài khoản Demo',
+                              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF223B20),
+                              side: const BorderSide(color: Color(0xFF223B20), width: 1.2),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

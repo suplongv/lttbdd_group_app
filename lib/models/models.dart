@@ -1,4 +1,21 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+
+DateTime _parseDateTime(dynamic value) {
+  if (value is Timestamp) {
+    return value.toDate();
+  }
+  if (value is DateTime) {
+    return value;
+  }
+  if (value is String) {
+    return DateTime.tryParse(value) ?? DateTime.now();
+  }
+  if (value is int) {
+    return DateTime.fromMillisecondsSinceEpoch(value);
+  }
+  return DateTime.now();
+}
 
 enum TransactionType {
   income,
@@ -50,6 +67,43 @@ class TransactionItem {
       note: note ?? this.note,
       savingsGoalId: savingsGoalId ?? this.savingsGoalId,
     );
+  }
+
+  Map<String, dynamic> toMap({bool useServerTimestamp = false}) {
+    return {
+      'categoryId': categoryId,
+      'categoryName': categoryName,
+      'subcategory': subcategory,
+      'amount': amount,
+      'type': type == TransactionType.income ? 'income' : 'expense',
+      'date': Timestamp.fromDate(date),
+      'note': note,
+      'savingsGoalId': savingsGoalId,
+      'updatedAt': useServerTimestamp
+          ? FieldValue.serverTimestamp()
+          : Timestamp.fromDate(DateTime.now()),
+    };
+  }
+
+  factory TransactionItem.fromMap(String id, Map<String, dynamic> map) {
+    final typeRaw = map['type'] as String? ?? 'expense';
+    return TransactionItem(
+      id: id,
+      categoryId: map['categoryId'] as String? ?? 'other',
+      categoryName: map['categoryName'] as String? ?? 'Chi tiêu khác',
+      subcategory: map['subcategory'] as String?,
+      amount: (map['amount'] as num?)?.toDouble() ?? 0.0,
+      type: typeRaw == 'income' ? TransactionType.income : TransactionType.expense,
+      date: _parseDateTime(map['date']),
+      note: map['note'] as String? ?? '',
+      savingsGoalId: map['savingsGoalId'] as String?,
+    );
+  }
+
+  factory TransactionItem.fromFirestore(
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    return TransactionItem.fromMap(doc.id, doc.data() ?? const {});
   }
 }
 
@@ -105,6 +159,39 @@ class PresetItem {
       description: description ?? this.description,
     );
   }
+
+  Map<String, dynamic> toMap({bool useServerTimestamp = false}) {
+    return {
+      'categoryId': categoryId,
+      'name': name,
+      'price': price,
+      'marketPrice': marketPrice,
+      'unit': unit,
+      'description': description,
+      'updatedAt': useServerTimestamp
+          ? FieldValue.serverTimestamp()
+          : Timestamp.fromDate(DateTime.now()),
+    };
+  }
+
+  factory PresetItem.fromMap(String id, Map<String, dynamic> map) {
+    final price = (map['price'] as num?)?.toDouble() ?? 0.0;
+    return PresetItem(
+      id: id,
+      categoryId: map['categoryId'] as String? ?? 'other',
+      name: map['name'] as String? ?? '',
+      price: price,
+      marketPrice: (map['marketPrice'] as num?)?.toDouble() ?? price,
+      unit: map['unit'] as String? ?? 'lần',
+      description: map['description'] as String?,
+    );
+  }
+
+  factory PresetItem.fromFirestore(
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    return PresetItem.fromMap(doc.id, doc.data() ?? const {});
+  }
 }
 
 class SavingsGoal {
@@ -145,5 +232,35 @@ class SavingsGoal {
       icon: icon ?? this.icon,
       note: note ?? this.note,
     );
+  }
+
+  Map<String, dynamic> toMap({bool useServerTimestamp = false}) {
+    return {
+      'name': name,
+      'targetAmount': targetAmount,
+      'currentAmount': currentAmount,
+      'icon': icon,
+      'note': note,
+      'updatedAt': useServerTimestamp
+          ? FieldValue.serverTimestamp()
+          : Timestamp.fromDate(DateTime.now()),
+    };
+  }
+
+  factory SavingsGoal.fromMap(String id, Map<String, dynamic> map) {
+    return SavingsGoal(
+      id: id,
+      name: map['name'] as String? ?? 'Quỹ tiết kiệm',
+      targetAmount: (map['targetAmount'] as num?)?.toDouble() ?? 0.0,
+      currentAmount: (map['currentAmount'] as num?)?.toDouble() ?? 0.0,
+      icon: map['icon'] as String?,
+      note: map['note'] as String? ?? '',
+    );
+  }
+
+  factory SavingsGoal.fromFirestore(
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    return SavingsGoal.fromMap(doc.id, doc.data() ?? const {});
   }
 }
