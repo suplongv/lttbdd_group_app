@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chính Sách Bảo Mật - Sổ Chi Tiêu &amp; Tích Lũy Thông Minh</title>
+  <style>
+    :root {
+      --primary: #223B20;
+      --accent: #D6E6B8;
+      --bg: #F8FAF7;
+      --card: #FFFFFF;
+      --text: #1F2937;
+      --muted: #6B7280;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    header {
+      background: linear-gradient(135deg, #223B20, #335830);
+      color: #FFFFFF;
+      padding: 36px 20px;
+      text-align: center;
+    }
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+    }
+    header p {
+      margin: 0;
+      color: var(--accent);
+      font-size: 14px;
+    }
+    main {
+      max-width: 820px;
+      margin: -20px auto 40px;
+      padding: 0 16px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid #E5E7EB;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+      margin-bottom: 16px;
+    }
+    h2 {
+      color: var(--primary);
+      font-size: 18px;
+      margin-top: 0;
+    }
+    ul {
+      padding-left: 20px;
+      margin: 8px 0;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 16px;
+    }
+    a { color: var(--primary); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Chính Sách Bảo Mật &amp; Quyền Riêng Tư</h1>
+    <p>Ứng dụng Sổ Chi Tiêu &amp; Tích Lũy Cộng Dồn Thông Minh (vn.sochitieu.app) • Cập nhật: 01/12/2026</p>
+  </header>
+  <main>
+    <section class="card">
+      <h2>1. Thông tin chúng tôi thu thập</h2>
+      <p>Để cung cấp tính năng sổ chi tiêu cá nhân và đồng bộ dữ liệu trên nhiều thiết bị, ứng dụng thu thập các thông tin tối thiểu sau:</p>
+      <ul>
+        <li><strong>Thông tin xác thực tài khoản</strong>: Địa chỉ email, tên hiển thị và ảnh đại diện (nếu đăng nhập bằng Google Sign-In) thông qua Firebase Authentication.</li>
+        <li><strong>Dữ liệu tài chính cá nhân do bạn tự nhập</strong>: Thu nhập đầu tháng, các khoản chi tiêu hằng ngày, danh mục chi tiêu mẫu và các mốc mục tiêu tích lũy tham chiếu.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>2. Mục đích sử dụng &amp; Lưu trữ bảo mật</h2>
+      <ul>
+        <li>Dữ liệu tài chính được lưu trữ riêng biệt theo từng mã định danh người dùng (<code>uid</code>) trên hạ tầng Google Cloud Firestore khu vực <code>asia-southeast1</code>, được bảo vệ bằng Firebase Security Rules nghiêm ngặt.</li>
+        <li>Không người dùng nào khác (bao gồm quản trị viên thông thường) có thể truy cập hoặc chỉnh sửa dữ liệu thu chi của bạn.</li>
+        <li>Ứng dụng hỗ trợ bộ nhớ đệm ngoại tuyến (Offline Persistence) để bạn sử dụng mượt mà ngay cả khi mất kết nối mạng.</li>
+        <li>Chúng tôi <strong>không bán, không cho thuê và không chia sẻ</strong> dữ liệu tài chính cá nhân của bạn cho bất kỳ bên thứ ba nào phục vụ mục đích quảng cáo.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>3. Giám sát lỗi &amp; Phân tích kỹ thuật ẩn danh</h2>
+      <p>Ứng dụng sử dụng <strong>Firebase Crashlytics</strong> và <strong>Firebase Analytics</strong> để nâng cao độ ổn định và trải nghiệm sử dụng:</p>
+      <ul>
+        <li>Chỉ ghi nhận nhật ký sự cố (crash stack trace), phiên bản hệ điều hành, và các sự kiện thao tác chung (đăng nhập, xuất báo cáo, ghi chi tiêu theo nhóm danh mục).</li>
+        <li>Tuyệt đối <strong>không</strong> gửi nội dung ghi chú cá nhân hay số tiền giao dịch của bạn vào nhật ký phân tích hoặc báo cáo lỗi.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>4. Quyền kiểm soát &amp; Xóa dữ liệu của người dùng</h2>
+      <ul>
+        <li><strong>Xuất dữ liệu</strong>: Bạn có thể xuất toàn bộ lịch sử thu chi sang tệp CSV (Excel) hoặc PDF bất kỳ lúc nào.</li>
+        <li><strong>Xóa dữ liệu ngay trong ứng dụng</strong>: Sử dụng mục <em>"Đặt lại dữ liệu ban đầu"</em> trong phần Tài khoản để xóa toàn bộ lịch sử giao dịch và mục tiêu trên Cloud Firestore.</li>
+        <li><strong>Yêu cầu xóa tài khoản</strong>: Để xóa vĩnh viễn tài khoản và hồ sơ xác thực, vui lòng liên hệ qua email hỗ trợ hoặc gửi yêu cầu tại <a href="/">trang chủ ứng dụng</a>.</li>
+      </ul>
+    </section>
+  </main>
+  <footer>
+    &copy; 2026 Sổ Chi Tiêu &amp; Tích Lũy Cộng Dồn Thông Minh (vn.sochitieu.app)
+  </footer>
+</body>
+</html>

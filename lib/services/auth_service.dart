@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 import '../models/user_model.dart';
 import 'firestore_service.dart';
+import 'telemetry_service.dart';
 
 /// Dịch vụ Xác thực người dùng (AuthService) kết nối trực tiếp với Firebase Authentication.
 /// Hỗ trợ:
@@ -95,6 +96,7 @@ class AuthService {
     unawaited(
       _firestoreService.upsertUserProfile(user).catchError((_) {}),
     );
+    unawaited(TelemetryService().setUserId(user.uid));
   }
 
   AppUser? get currentUser => _currentUser;
@@ -128,6 +130,7 @@ class AuthService {
       _currentUser = _mapFirebaseUser(fbUser);
       _authStateController.add(_currentUser);
       _syncProfileSafe(_currentUser!);
+      unawaited(TelemetryService().logLogin('google'));
       return _currentUser!;
     } on FirebaseAuthException catch (e) {
       throw AuthException(_mapFirebaseAuthError(e));
@@ -167,6 +170,7 @@ class AuthService {
           _currentUser = _mapFirebaseUser(credential.user!);
           _authStateController.add(_currentUser);
           _syncProfileSafe(_currentUser!);
+          unawaited(TelemetryService().logLogin('email'));
           return _currentUser!;
         }
       } on FirebaseAuthException catch (e) {
@@ -206,6 +210,7 @@ class AuthService {
           _currentUser = _mapFirebaseUser(fbUser, fallbackName: cleanName);
           _authStateController.add(_currentUser);
           _syncProfileSafe(_currentUser!);
+          unawaited(TelemetryService().logSignUp('email'));
           return _currentUser!;
         }
       } on FirebaseAuthException catch (e) {
@@ -271,6 +276,7 @@ class AuthService {
     }
     _currentUser = null;
     _authStateController.add(null);
+    unawaited(TelemetryService().setUserId(null));
   }
 
   String _mapFirebaseAuthError(FirebaseAuthException e) {

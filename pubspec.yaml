@@ -20,6 +20,8 @@ dependencies:
   pdf: ^3.13.1
   flutter_local_notifications: ^23.0.4
   web: ^1.1.2
+  firebase_analytics: ^13.1.0
+  firebase_crashlytics: ^6.1.0
 
 dev_dependencies:
   flutter_test:

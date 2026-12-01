@@ -7,6 +7,7 @@ import '../providers/expense_provider.dart';
 import '../providers/reminder_provider.dart';
 import '../services/export_service.dart';
 import '../utils/formatters.dart';
+import 'privacy_policy_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -708,10 +709,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       onTap: () => _confirmResetData(context, provider),
                     ),
                     const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.privacy_tip_outlined, color: Color(0xFF223B20)),
+                      title: const Text('Chính sách bảo mật & Quyền riêng tư'),
+                      subtitle: const Text('Quy định lưu trữ & bảo vệ dữ liệu cá nhân'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+                        );
+                      },
+                    ),
+                    const Divider(height: 1),
                     const ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: Color(0xFF223B20)),
                       title: Text('Phiên bản ứng dụng'),
-                      subtitle: Text('v1.2.0 (Tích lũy cộng dồn & Cloud Firestore)'),
+                      subtitle: Text('v1.0.0+1 (Official Release Ready)'),
                     ),
                     const Divider(height: 1),
                     ListTile(

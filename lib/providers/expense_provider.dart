@@ -4,6 +4,7 @@ import '../data/initial_data.dart';
 import '../models/models.dart';
 import '../models/user_model.dart';
 import '../services/firestore_service.dart';
+import '../services/telemetry_service.dart';
 
 class _UserExpenseStore {
   List<TransactionItem> transactions;
@@ -153,6 +154,7 @@ class ExpenseProvider extends ChangeNotifier {
       );
     } catch (e, st) {
       debugPrint('Firestore initialization error: $e\n$st');
+      unawaited(TelemetryService().recordError(e, st, reason: 'firestore_init'));
       if (_currentUserId == uid) {
         _syncError = 'Không thể đồng bộ khởi tạo dữ liệu Cloud: $e';
         _isSyncing = false;
@@ -173,6 +175,9 @@ class ExpenseProvider extends ChangeNotifier {
       },
       onError: (Object error, StackTrace stackTrace) {
         debugPrint('Firestore transactions stream error: $error\n$stackTrace');
+        unawaited(
+          TelemetryService().recordError(error, stackTrace, reason: 'firestore_tx_stream'),
+        );
         if (_currentUserId == uid) {
           _isSyncing = false;
           _syncError = 'Lỗi đồng bộ giao dịch từ Firestore.';
@@ -193,6 +198,9 @@ class ExpenseProvider extends ChangeNotifier {
       },
       onError: (Object error, StackTrace stackTrace) {
         debugPrint('Firestore savings_goals stream error: $error\n$stackTrace');
+        unawaited(
+          TelemetryService().recordError(error, stackTrace, reason: 'firestore_goals_stream'),
+        );
         if (_currentUserId == uid) {
           _isSyncing = false;
           _syncError = 'Lỗi đồng bộ mục tiêu tích lũy từ Firestore.';
@@ -213,6 +221,9 @@ class ExpenseProvider extends ChangeNotifier {
       },
       onError: (Object error, StackTrace stackTrace) {
         debugPrint('Firestore presets stream error: $error\n$stackTrace');
+        unawaited(
+          TelemetryService().recordError(error, stackTrace, reason: 'firestore_presets_stream'),
+        );
         if (_currentUserId == uid) {
           _isSyncing = false;
           _syncError = 'Lỗi đồng bộ mục mẫu từ Firestore.';
@@ -245,6 +256,7 @@ class ExpenseProvider extends ChangeNotifier {
       _syncError = null;
     } catch (e, st) {
       debugPrint('Firestore manual refresh error: $e\n$st');
+      unawaited(TelemetryService().recordError(e, st, reason: 'firestore_refresh'));
       _syncError = 'Không thể làm mới dữ liệu từ Firestore.';
     } finally {
       _isSyncing = false;
@@ -409,6 +421,9 @@ class ExpenseProvider extends ChangeNotifier {
     transactions.sort((a, b) => b.date.compareTo(a.date));
 
     notifyListeners();
+    unawaited(
+      TelemetryService().logMonthlyIncomeSet(year: targetYear, month: targetMonth),
+    );
     _runCloudTask(
       (uid) => _firestoreService.saveTransactionAndGoals(uid, tx, const []),
     );
@@ -436,6 +451,7 @@ class ExpenseProvider extends ChangeNotifier {
     unawaited(
       task(uid).catchError((Object e, StackTrace st) {
         debugPrint('Firestore write error: $e\n$st');
+        unawaited(TelemetryService().recordError(e, st, reason: 'firestore_write'));
         if (_currentUserId == uid) {
           _syncError = 'Lỗi lưu dữ liệu lên Firestore.';
           notifyListeners();
@@ -492,6 +508,7 @@ class ExpenseProvider extends ChangeNotifier {
     transactions.sort((a, b) => b.date.compareTo(a.date));
 
     notifyListeners();
+    unawaited(TelemetryService().logExpenseRecorded(categoryId: categoryId));
     _runCloudTask(
       (uid) => _firestoreService.saveTransactionAndGoals(uid, newTx, const []),
     );

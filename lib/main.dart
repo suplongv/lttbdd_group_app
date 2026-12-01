@@ -8,12 +8,16 @@ import 'providers/expense_provider.dart';
 import 'providers/reminder_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_navigation_screen.dart';
+import 'services/telemetry_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // Bật giám sát lỗi & phân tích người dùng ẩn danh
+  await TelemetryService().initializeGlobalErrorHandling();
 
   // Bật Offline Persistence cho Cloud Firestore (hỗ trợ mượt khi mất mạng)
   try {
@@ -31,6 +35,8 @@ class ExpensePlannerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final analyticsObserver = TelemetryService().buildNavigatorObserver();
+
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
@@ -47,6 +53,9 @@ class ExpensePlannerApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Sổ Chi Tiêu & Quỹ Tiết Kiệm Thông Minh',
         debugShowCheckedModeBanner: false,
+        navigatorObservers: [
+          if (analyticsObserver != null) analyticsObserver,
+        ],
         theme: ThemeData(
           useMaterial3: true,
           colorScheme: ColorScheme.fromSeed(

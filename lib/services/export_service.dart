@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../models/models.dart';
+import '../services/telemetry_service.dart';
 import '../utils/file_saver.dart';
 import '../utils/formatters.dart';
 
@@ -247,11 +249,13 @@ class ExportService {
     final fileName =
         'so_chi_tieu_${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}.csv';
     final bytes = generateCsvBytes(transactions);
-    return saveExportedFile(
+    final saved = await saveExportedFile(
       fileName: fileName,
       bytes: bytes,
       mimeType: 'text/csv;charset=utf-8',
     );
+    unawaited(TelemetryService().logReportExported(format: 'csv'));
+    return saved;
   }
 
   Future<String?> exportPdf({
@@ -273,10 +277,12 @@ class ExportService {
       monthlySummaries: monthlySummaries,
       periodLabel: periodLabel,
     );
-    return saveExportedFile(
+    final saved = await saveExportedFile(
       fileName: fileName,
       bytes: bytes,
       mimeType: 'application/pdf',
     );
+    unawaited(TelemetryService().logReportExported(format: 'pdf'));
+    return saved;
   }
 }
