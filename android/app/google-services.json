@@ -12,7 +12,12 @@
           "package_name": "com.example.expense_planner_flutter"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1090654358131-q16bgdq81u663f5q6h6pghk720ihg9pr.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBePWGuCRRZ4DYrDybcgb2bCXeV7Z1O-w8"
@@ -20,7 +25,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1090654358131-q16bgdq81u663f5q6h6pghk720ihg9pr.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1090654358131-pcgpq1qb90s3ju4lkmf1v6u75bvkuueh.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.expensePlannerFlutter"
+              }
+            }
+          ]
         }
       }
     }
