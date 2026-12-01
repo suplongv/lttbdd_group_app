@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/expense_provider.dart';
 import '../../theme/app_theme.dart';
+import '../settings/settings_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -11,18 +12,22 @@ class ProfileScreen extends StatelessWidget {
     final nameCtrl = TextEditingController(
       text: authProvider.user?.displayName ?? 'Nguyễn Văn A',
     );
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dlgBg = isDark ? const Color(0xFF1C261F) : AppColors.creamBg;
+    final inputBg = isDark ? const Color(0xFF253329) : AppColors.inputSage;
+    final brandG = AppColors.getBrandGreen(context);
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.creamBg,
+        backgroundColor: dlgBg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        title: Text(
           'Chỉnh sửa tên hiển thị',
           style: TextStyle(
             fontSize: 16.5,
             fontWeight: FontWeight.w800,
-            color: AppColors.darkGreen,
+            color: brandG,
           ),
         ),
         content: TextField(
@@ -31,7 +36,7 @@ class ProfileScreen extends StatelessWidget {
           decoration: InputDecoration(
             hintText: 'Nhập họ và tên mới',
             filled: true,
-            fillColor: AppColors.inputSage,
+            fillColor: inputBg,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide.none,
@@ -59,9 +64,13 @@ class ProfileScreen extends StatelessWidget {
   }
 
   void _showHelpSheet(BuildContext context, ExpenseProvider expenseProvider) {
+    final bgColor = AppColors.getBgColor(context);
+    final brandG = AppColors.getBrandGreen(context);
+    final textS = AppColors.getTextSecondaryColor(context);
+
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.creamBg,
+      backgroundColor: bgColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -82,20 +91,20 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Trợ giúp & Cài đặt nhanh',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
-                color: AppColors.darkGreen,
+                color: brandG,
               ),
             ),
             const SizedBox(height: 10),
-            const Text(
+            Text(
               '• Bấm nút Mic hoặc "Nhập thủ công" ở Trang chủ để ghi thu/chi.\n'
               '• Chọn tab Ngân sách để đặt hạn mức chi tiêu cho từng danh mục.\n'
               '• Vuốt sang trái trên giao dịch ở Trang chủ để xóa nhanh.',
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.5),
+              style: TextStyle(fontSize: 13, color: textS, height: 1.5),
             ),
             const SizedBox(height: 18),
             SizedBox(
@@ -126,22 +135,27 @@ class ProfileScreen extends StatelessWidget {
   }
 
   void _confirmLogout(BuildContext context, AuthProvider authProvider) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dlgBg = isDark ? const Color(0xFF1C261F) : AppColors.creamBg;
+    final brandG = AppColors.getBrandGreen(context);
+    final textS = AppColors.getTextSecondaryColor(context);
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.creamBg,
+        backgroundColor: dlgBg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        title: Text(
           'Đăng xuất tài khoản?',
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w800,
-            color: AppColors.darkGreen,
+            color: brandG,
           ),
         ),
-        content: const Text(
+        content: Text(
           'Bạn có chắc chắn muốn đăng xuất khỏi Save For You?',
-          style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 13.5, color: textS),
         ),
         actions: [
           TextButton(
@@ -167,13 +181,21 @@ class ProfileScreen extends StatelessWidget {
     final expenseProvider = context.watch<ExpenseProvider>();
     final user = authProvider.user;
 
+    final bgColor = AppColors.getBgColor(context);
+    final cardColor = AppColors.getCardColor(context);
+    final headerColor = AppColors.getHeaderColor(context);
+    final headerTitleColor = AppColors.getHeaderTitleColor(context);
+    final textP = AppColors.getTextPrimaryColor(context);
+    final textS = AppColors.getTextSecondaryColor(context);
+    final brandG = AppColors.getBrandGreen(context);
+
     return Scaffold(
-      backgroundColor: AppColors.creamBg,
+      backgroundColor: bgColor,
       body: Column(
         children: [
-          // Header xanh lá pastel (#92C58E) với tiêu đề "Cá nhân" & nút "Trợ giúp"
+          // Header
           Container(
-            color: AppColors.headerGreen,
+            color: headerColor,
             padding: EdgeInsets.only(
               top: MediaQuery.of(context).padding.top + 10,
               bottom: 14,
@@ -183,14 +205,14 @@ class ProfileScreen extends StatelessWidget {
             child: Row(
               children: [
                 const SizedBox(width: 72),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Cá nhân',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.headerTitleGreen,
+                      color: headerTitleColor,
                     ),
                   ),
                 ),
@@ -199,15 +221,15 @@ class ProfileScreen extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                     decoration: BoxDecoration(
-                      color: AppColors.headerCircleBtn,
+                      color: AppColors.headerCircleBtn.withValues(alpha: 0.3),
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Trợ giúp',
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.headerTitleGreen,
+                        color: headerTitleColor,
                       ),
                     ),
                   ),
@@ -227,18 +249,18 @@ class ProfileScreen extends StatelessWidget {
                     height: 88,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.darkGreen, width: 3.2),
+                      border: Border.all(color: brandG, width: 3.2),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.person_outline_rounded,
                       size: 56,
-                      color: AppColors.darkGreen,
+                      color: brandG,
                     ),
                   ),
 
                   const SizedBox(height: 16),
 
-                  // Thẻ thông tin người dùng (#DFE5DE)
+                  // Thẻ thông tin người dùng
                   InkWell(
                     onTap: () => _showEditNameDialog(context, authProvider),
                     borderRadius: BorderRadius.circular(18),
@@ -246,7 +268,7 @@ class ProfileScreen extends StatelessWidget {
                       width: double.infinity,
                       padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
                       decoration: BoxDecoration(
-                        color: AppColors.cardSage,
+                        color: cardColor,
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: Row(
@@ -257,19 +279,19 @@ class ProfileScreen extends StatelessWidget {
                               children: [
                                 Text(
                                   user?.displayName ?? 'Nguyễn Văn A',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w800,
-                                    color: AppColors.darkGreen,
+                                    color: brandG,
                                   ),
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
                                   user?.email ?? 'nguyenvana111111@gmail.com',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary,
+                                    color: textP,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -278,25 +300,25 @@ class ProfileScreen extends StatelessWidget {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                      color: AppColors.textSecondary,
+                                      color: textS,
                                       width: 0.9,
                                     ),
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(
                                         Icons.edit_outlined,
                                         size: 12,
-                                        color: AppColors.textSecondary,
+                                        color: textS,
                                       ),
-                                      SizedBox(width: 4),
+                                      const SizedBox(width: 4),
                                       Text(
                                         'Chỉnh sửa',
                                         style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
-                                          color: AppColors.textSecondary,
+                                          color: textS,
                                         ),
                                       ),
                                     ],
@@ -305,9 +327,9 @@ class ProfileScreen extends StatelessWidget {
                               ],
                             ),
                           ),
-                          const Icon(
+                          Icon(
                             Icons.chevron_right_rounded,
-                            color: AppColors.textPrimary,
+                            color: textP,
                             size: 22,
                           ),
                         ],
@@ -315,16 +337,64 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
 
+                  const SizedBox(height: 14),
+
+                  // Thẻ Cài đặt cơ bản
+                  InkWell(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(18),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                      decoration: BoxDecoration(
+                        color: cardColor,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.settings_outlined, color: brandG, size: 24),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Cài đặt cơ bản',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: brandG,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Giao diện tối, Quản lý danh mục...',
+                                  style: TextStyle(fontSize: 12.5, color: textS),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.chevron_right_rounded, color: textP, size: 22),
+                        ],
+                      ),
+                    ),
+                  ),
+
                   const Spacer(),
 
-                  // Nút Đăng xuất pill màu xám xanh nhạt với chữ đỏ đậm
+                  // Nút Đăng xuất
                   SizedBox(
                     width: double.infinity,
                     height: 48,
                     child: ElevatedButton(
                       onPressed: () => _confirmLogout(context, authProvider),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.cardSage,
+                        backgroundColor: cardColor,
                         foregroundColor: AppColors.expenseRed,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -350,4 +420,3 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 }
-

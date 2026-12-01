@@ -7,6 +7,7 @@ import '../../utils/formatters.dart';
 import '../../widgets/category_icon_badge.dart';
 import '../../widgets/save_for_you_logo.dart';
 import '../entry/select_category_screen.dart';
+import '../entry/transaction_detail_screen.dart';
 import '../entry/voice_entry_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -23,9 +24,14 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _showAllRecent = false;
 
   void _showNotificationsSheet(BuildContext context, ExpenseProvider provider) {
+    final bgColor = AppColors.getBgColor(context);
+    final cardColor = AppColors.getCardColor(context);
+    final brandG = AppColors.getBrandGreen(context);
+    final textP = AppColors.getTextPrimaryColor(context);
+
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.creamBg,
+      backgroundColor: bgColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -46,29 +52,29 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Thông báo & Nhắc nhở',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: AppColors.darkGreen,
+                color: brandG,
               ),
             ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.cardSage,
+                color: cardColor,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.tips_and_updates_outlined, color: AppColors.darkGreen),
+                  Icon(Icons.tips_and_updates_outlined, color: brandG),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'Bạn đã ghi nhận ${provider.transactions.length} giao dịch. Hãy duy trì thói quen ghi chép mỗi ngày nhé!',
-                      style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+                      style: TextStyle(fontSize: 13, color: textP),
                     ),
                   ),
                 ],
@@ -86,13 +92,19 @@ class _HomeScreenState extends State<HomeScreen> {
     final allTx = provider.transactions;
     final visibleTx = _showAllRecent ? allTx : allTx.take(5).toList();
 
+    final bgColor = AppColors.getBgColor(context);
+    final cardColor = AppColors.getCardColor(context);
+    final brandG = AppColors.getBrandGreen(context);
+    final textP = AppColors.getTextPrimaryColor(context);
+    final textS = AppColors.getTextSecondaryColor(context);
+
     return Scaffold(
-      backgroundColor: AppColors.creamBg,
+      backgroundColor: bgColor,
       body: SafeArea(
         child: Stack(
           children: [
             RefreshIndicator(
-              color: AppColors.darkGreen,
+              color: brandG,
               onRefresh: () async {},
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -111,9 +123,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         IconButton(
                           onPressed: () => _showNotificationsSheet(context, provider),
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.notifications_none_rounded,
-                            color: AppColors.darkGreen,
+                            color: brandG,
                             size: 26,
                           ),
                           padding: EdgeInsets.zero,
@@ -125,12 +137,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 14),
 
                     // 2. Lời chào
-                    const Text(
+                    Text(
                       'Xin chào,',
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.darkGreen,
+                        color: brandG,
                         height: 1.2,
                       ),
                     ),
@@ -155,7 +167,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         borderRadius: BorderRadius.circular(18),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.darkGreen.withValues(alpha: 0.2),
+                            color: AppColors.darkGreen.withValues(alpha: 0.25),
                             blurRadius: 12,
                             offset: const Offset(0, 5),
                           ),
@@ -269,12 +281,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'Gần đây',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.darkGreen,
+                            color: brandG,
                           ),
                         ),
                         GestureDetector(
@@ -290,17 +302,17 @@ class _HomeScreenState extends State<HomeScreen> {
                             children: [
                               Text(
                                 _showAllRecent ? 'Thu gọn' : 'Xem tất cả',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
+                                  color: textP,
                                 ),
                               ),
                               const SizedBox(width: 2),
-                              const Icon(
+                              Icon(
                                 Icons.chevron_right_rounded,
                                 size: 17,
-                                color: AppColors.textPrimary,
+                                color: textP,
                               ),
                             ],
                           ),
@@ -316,26 +328,26 @@ class _HomeScreenState extends State<HomeScreen> {
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 20),
                         decoration: BoxDecoration(
-                          color: AppColors.cardSage,
+                          color: cardColor,
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: const Column(
+                        child: Column(
                           children: [
-                            Icon(Icons.receipt_long_outlined, size: 42, color: AppColors.textSecondary),
-                            SizedBox(height: 8),
+                            Icon(Icons.receipt_long_outlined, size: 42, color: textS),
+                            const SizedBox(height: 8),
                             Text(
                               'Chưa có giao dịch nào',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
+                                color: textP,
                               ),
                             ),
-                            SizedBox(height: 4),
+                            const SizedBox(height: 4),
                             Text(
                               'Chọn Mic hoặc "Nhập thủ công" bên dưới để thêm giao dịch',
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                              style: TextStyle(fontSize: 12, color: textS),
                             ),
                           ],
                         ),
@@ -372,56 +384,71 @@ class _HomeScreenState extends State<HomeScreen> {
                                 SnackBar(content: Text('Đã xóa giao dịch ${tx.categoryName}')),
                               );
                             },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                              decoration: BoxDecoration(
-                                color: AppColors.cardSage,
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: Row(
-                                children: [
-                                  CategoryIconBadge(category: cat, size: 42),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          tx.categoryName,
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.textPrimary,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          formatRecentTime(tx.date),
-                                          style: const TextStyle(
-                                            fontSize: 11.5,
-                                            color: AppColors.textSecondary,
-                                          ),
-                                        ),
-                                      ],
+                            child: InkWell(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => TransactionDetailScreen(
+                                      category: cat,
+                                      isIncome: isIncome,
+                                      existingTransaction: tx,
                                     ),
                                   ),
-                                  Text(
-                                    '${isIncome ? '+ ' : '- '}${formatVND(tx.amount)}',
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: isIncome
-                                          ? AppColors.incomeGreen
-                                          : AppColors.expenseRed,
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(16),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                                decoration: BoxDecoration(
+                                  color: cardColor,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Row(
+                                  children: [
+                                    CategoryIconBadge(category: cat, size: 42),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            tx.categoryName,
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                              color: textP,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            formatRecentTime(tx.date),
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              color: textS,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  const Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 16,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ],
+                                    Text(
+                                      '${isIncome ? '+ ' : '- '}${formatVND(tx.amount)}',
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: isIncome
+                                            ? AppColors.incomeGreen
+                                            : AppColors.expenseRed,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      Icons.chevron_right_rounded,
+                                      size: 16,
+                                      color: textS,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           );
@@ -451,11 +478,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: AppColors.darkGreen,
+                        color: brandG,
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.darkGreen.withValues(alpha: 0.25),
+                            color: brandG.withValues(alpha: 0.3),
                             blurRadius: 8,
                             offset: const Offset(0, 3),
                           ),
@@ -479,11 +506,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 36,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF9BA89E),
+                        color: brandG,
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.08),
+                            color: Colors.black.withValues(alpha: 0.12),
                             blurRadius: 6,
                             offset: const Offset(0, 2),
                           ),
@@ -515,4 +542,3 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
-

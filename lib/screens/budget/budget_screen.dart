@@ -31,18 +31,22 @@ class _BudgetScreenState extends State<BudgetScreen> {
           ? currentBudget.round().toString()
           : '',
     );
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dlgBg = isDark ? const Color(0xFF1C261F) : AppColors.creamBg;
+    final inputBg = isDark ? const Color(0xFF253329) : AppColors.inputSage;
+    final brandG = AppColors.getBrandGreen(context);
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.creamBg,
+        backgroundColor: dlgBg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Đặt ngân sách: $title',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16.5,
             fontWeight: FontWeight.w800,
-            color: AppColors.darkGreen,
+            color: brandG,
           ),
         ),
         content: Column(
@@ -57,7 +61,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                 hintText: 'Nhập hạn mức chi tiêu (VD: 2000000)',
                 suffixText: 'đ',
                 filled: true,
-                fillColor: AppColors.inputSage,
+                fillColor: inputBg,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                   borderSide: BorderSide.none,
@@ -73,10 +77,10 @@ class _BudgetScreenState extends State<BudgetScreen> {
                     Navigator.pop(ctx);
                     onViewDetail();
                   },
-                  icon: const Icon(Icons.bar_chart_rounded, size: 17, color: AppColors.darkGreen),
-                  label: const Text(
+                  icon: Icon(Icons.bar_chart_rounded, size: 17, color: brandG),
+                  label: Text(
                     'Xem biểu đồ chi tiêu danh mục',
-                    style: TextStyle(fontSize: 12.5, color: AppColors.darkGreen, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 12.5, color: brandG, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
@@ -116,6 +120,11 @@ class _BudgetScreenState extends State<BudgetScreen> {
     final totalBudget = provider.getTotalBudget(_selectedDate);
     final totalSpent = provider.totalExpenseInMonth(_selectedDate);
 
+    final bgColor = AppColors.getBgColor(context);
+    final headerColor = AppColors.getHeaderColor(context);
+    final headerTitleColor = AppColors.getHeaderTitleColor(context);
+    final brandG = AppColors.getBrandGreen(context);
+
     final categories = _onlyConfigured
         ? provider.expenseCategories
             .where((c) => provider.getCategoryBudget(_selectedDate, c.id) != null)
@@ -123,12 +132,12 @@ class _BudgetScreenState extends State<BudgetScreen> {
         : provider.expenseCategories;
 
     return Scaffold(
-      backgroundColor: AppColors.creamBg,
+      backgroundColor: bgColor,
       body: Column(
         children: [
-          // Header xanh lá pastel (#92C58E)
+          // Header
           Container(
-            color: AppColors.headerGreen,
+            color: headerColor,
             padding: EdgeInsets.only(
               top: MediaQuery.of(context).padding.top + 10,
               bottom: 14,
@@ -138,14 +147,14 @@ class _BudgetScreenState extends State<BudgetScreen> {
             child: Row(
               children: [
                 const SizedBox(width: 38),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Ngân sách',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.headerTitleGreen,
+                      color: headerTitleColor,
                     ),
                   ),
                 ),
@@ -156,15 +165,15 @@ class _BudgetScreenState extends State<BudgetScreen> {
                     height: 38,
                     decoration: BoxDecoration(
                       color: _onlyConfigured
-                          ? AppColors.darkGreen
-                          : AppColors.headerCircleBtn,
+                          ? brandG
+                          : AppColors.headerCircleBtn.withValues(alpha: 0.3),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.tune_rounded,
                       color: _onlyConfigured
                           ? Colors.white
-                          : AppColors.headerTitleGreen,
+                          : headerTitleColor,
                       size: 20,
                     ),
                   ),
@@ -312,6 +321,11 @@ class _BudgetRowTile extends StatelessWidget {
     final ratio = hasBudget ? (spent / budget!).clamp(0.0, 1.0) : 0.0;
     final pct = hasBudget ? ((spent / budget!) * 100).round() : 0;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final titleColor = isDark ? const Color(0xFFD6C88A) : AppColors.budgetGoldText;
+    final textP = AppColors.getTextPrimaryColor(context);
+    final textS = AppColors.getTextSecondaryColor(context);
+
     return InkWell(
       onTap: onTap,
       onLongPress: onLongPress,
@@ -329,10 +343,10 @@ class _BudgetRowTile extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.budgetGoldText,
+                      color: titleColor,
                     ),
                   ),
                 ),
@@ -347,7 +361,7 @@ class _BudgetRowTile extends StatelessWidget {
                 else
                   RichText(
                     text: TextSpan(
-                      style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 12.5, color: textS),
                       children: [
                         const TextSpan(text: 'Còn lại: '),
                         TextSpan(
@@ -356,7 +370,7 @@ class _BudgetRowTile extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                             color: remaining < 0
                                 ? AppColors.expenseRed
-                                : AppColors.textPrimary,
+                                : textP,
                           ),
                         ),
                       ],
@@ -373,51 +387,27 @@ class _BudgetRowTile extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: hasBudget ? ratio : 0,
                       minHeight: 7,
-                      backgroundColor: const Color(0xFFD6DBD4),
+                      backgroundColor: isDark ? const Color(0xFF28362B) : const Color(0xFFD6DBD4),
                       valueColor: AlwaysStoppedAnimation<Color>(progressColor),
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  hasBudget ? '$pct %' : '-',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  size: 16,
-                  color: AppColors.textSecondary,
-                ),
-              ],
-            ),
-            if (hasBudget) ...[
-              const SizedBox(height: 5),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
+                if (hasBudget) ...[
+                  const SizedBox(width: 10),
                   Text(
-                    'Ngân sách: ${formatVND(budget!, withSpace: false, symbol: '₫')}',
-                    style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 18),
-                    child: Text(
-                      'Chi tiêu ${formatVND(spent, withSpace: false, symbol: '₫')}',
-                      style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                    '$pct%',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: ratio >= 1.0 ? AppColors.expenseRed : titleColor,
                     ),
                   ),
                 ],
-              ),
-            ],
+              ],
+            ),
           ],
         ),
       ),
     );
   }
 }
-

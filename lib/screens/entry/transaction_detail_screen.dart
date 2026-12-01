@@ -9,11 +9,13 @@ import '../../widgets/category_icon_badge.dart';
 class TransactionDetailScreen extends StatefulWidget {
   final ExpenseCategory category;
   final bool isIncome;
+  final TransactionItem? existingTransaction;
 
   const TransactionDetailScreen({
     super.key,
     required this.category,
     required this.isIncome,
+    this.existingTransaction,
   });
 
   @override
@@ -32,6 +34,12 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
   void initState() {
     super.initState();
     _selectedCategory = widget.category;
+    if (widget.existingTransaction != null) {
+      final tx = widget.existingTransaction!;
+      _amountController.text = tx.amount.toInt().toString();
+      _noteController.text = tx.note;
+      _selectedDate = tx.date;
+    }
     _calendarMonth = DateTime(_selectedDate.year, _selectedDate.month);
   }
 
@@ -66,6 +74,10 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
       now.minute,
     );
 
+    if (widget.existingTransaction != null) {
+      provider.deleteTransaction(widget.existingTransaction!.id);
+    }
+
     if (widget.isIncome) {
       provider.addIncome(
         amount: amount,
@@ -89,35 +101,68 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          widget.isIncome
-              ? 'Đã thêm thu nhập ${_selectedCategory.name}'
-              : 'Đã thêm chi tiêu ${_selectedCategory.name}',
+          widget.existingTransaction != null
+              ? 'Đã cập nhật giao dịch'
+              : widget.isIncome
+                  ? 'Đã thêm thu nhập ${_selectedCategory.name}'
+                  : 'Đã thêm chi tiêu ${_selectedCategory.name}',
         ),
-        backgroundColor: AppColors.darkGreen,
+        backgroundColor: AppColors.getBrandGreen(context),
+      ),
+    );
+  }
+
+  void _deleteCurrentTransaction() {
+    if (widget.existingTransaction == null) return;
+    final provider = context.read<ExpenseProvider>();
+    provider.deleteTransaction(widget.existingTransaction!.id);
+
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Đã xóa giao dịch'),
+        backgroundColor: AppColors.expenseRed,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = widget.existingTransaction != null;
+
+    final bgColor = AppColors.getBgColor(context);
+    final cardColor = AppColors.getCardColor(context);
+    final inputBg = AppColors.getInputColor(context);
+    final brandG = AppColors.getBrandGreen(context);
+    final textP = AppColors.getTextPrimaryColor(context);
+    final textS = AppColors.getTextSecondaryColor(context);
+
     return Scaffold(
-      backgroundColor: AppColors.creamBg,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: AppColors.creamBg,
-        foregroundColor: AppColors.darkGreen,
+        backgroundColor: bgColor,
+        foregroundColor: brandG,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: Icon(Icons.arrow_back_rounded, color: brandG),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Nhập chi tiết',
+        title: Text(
+          isEditing ? 'Chỉnh sửa giao dịch' : 'Nhập chi tiết',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: AppColors.darkGreen,
+            color: brandG,
           ),
         ),
+        actions: [
+          if (isEditing)
+            IconButton(
+              icon: const Icon(Icons.delete_outline_rounded, color: AppColors.expenseRed),
+              onPressed: _deleteCurrentTransaction,
+            ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
@@ -131,7 +176,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                 decoration: BoxDecoration(
-                  color: AppColors.cardSage,
+                  color: cardColor,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
@@ -141,14 +186,14 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                     Expanded(
                       child: Text(
                         _selectedCategory.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: textP,
                         ),
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary, size: 20),
+                    Icon(Icons.chevron_right_rounded, color: textS, size: 20),
                   ],
                 ),
               ),
@@ -159,21 +204,21 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
             // Ô Nhập số tiền
             Container(
               decoration: BoxDecoration(
-                color: AppColors.inputSage,
+                color: inputBg,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: TextField(
                 controller: _amountController,
                 keyboardType: TextInputType.number,
-                autofocus: true,
-                style: const TextStyle(
+                autofocus: !isEditing,
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: textP,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Nhập số tiền',
-                  hintStyle: TextStyle(
+                  hintStyle: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textMuted,
@@ -182,10 +227,10 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                   suffixStyle: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: textS,
                   ),
                   border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
                 ),
               ),
             ),
@@ -196,13 +241,13 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
             Container(
               height: 108,
               decoration: BoxDecoration(
-                color: AppColors.inputSage,
+                color: inputBg,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: TextField(
                 controller: _noteController,
                 maxLines: 4,
-                style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),
+                style: TextStyle(fontSize: 14, color: textP),
                 decoration: const InputDecoration(
                   hintText: 'Ghi chú',
                   hintStyle: TextStyle(
@@ -218,19 +263,19 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
 
             const SizedBox(height: 16),
 
-            // Thanh chọn ngày "< 16/10/2026 ( Thứ 6 ) >"
+            // Thanh chọn ngày
             Container(
               height: 44,
               padding: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(
-                color: AppColors.cardSage,
+                color: cardColor,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
                 children: [
                   IconButton(
                     icon: const Icon(Icons.chevron_left_rounded, size: 22),
-                    color: AppColors.textPrimary,
+                    color: textP,
                     onPressed: () {
                       setState(() {
                         _selectedDate = _selectedDate.subtract(const Duration(days: 1));
@@ -244,10 +289,10 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                       child: Center(
                         child: Text(
                           formatPillDate(_selectedDate),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: textP,
                           ),
                         ),
                       ),
@@ -255,7 +300,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.chevron_right_rounded, size: 22),
-                    color: AppColors.textPrimary,
+                    color: textP,
                     onPressed: () {
                       setState(() {
                         _selectedDate = _selectedDate.add(const Duration(days: 1));
@@ -267,7 +312,6 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
               ),
             ),
 
-            // Lịch inline mở rộng bên dưới khi bấm vào ngày
             if (_showInlineCalendar) ...[
               const SizedBox(height: 12),
               _InlineMonthCalendar(
@@ -286,18 +330,37 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
               child: ElevatedButton(
                 onPressed: _saveTransaction,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.darkGreen,
-                  foregroundColor: Colors.white,
+                  backgroundColor: brandG,
+                  foregroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF111713) : Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(26),
                   ),
                 ),
-                child: const Text(
-                  'Lưu giao dịch',
-                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                child: Text(
+                  isEditing ? 'Cập nhật giao dịch' : 'Lưu giao dịch',
+                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
                 ),
               ),
             ),
+
+            if (isEditing) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 48,
+                child: OutlinedButton.icon(
+                  onPressed: _deleteCurrentTransaction,
+                  icon: const Icon(Icons.delete_forever_rounded, color: AppColors.expenseRed),
+                  label: const Text(
+                    'Xóa giao dịch này',
+                    style: TextStyle(color: AppColors.expenseRed, fontWeight: FontWeight.w700),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColors.expenseRed),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -322,16 +385,22 @@ class _InlineMonthCalendar extends StatelessWidget {
   Widget build(BuildContext context) {
     final firstDay = DateTime(displayMonth.year, displayMonth.month, 1);
     final daysInMonth = DateTime(displayMonth.year, displayMonth.month + 1, 0).day;
-    final leadingBlanks = firstDay.weekday - 1; // Monday = 0
+    final leadingBlanks = firstDay.weekday - 1;
     final totalCells = leadingBlanks + daysInMonth;
     final rows = (totalCells / 7).ceil();
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final calBg = isDark ? const Color(0xFF233027) : AppColors.inlineCalendarBg;
+    final textP = AppColors.getTextPrimaryColor(context);
+    final textS = AppColors.getTextSecondaryColor(context);
+    final brandG = AppColors.getBrandGreen(context);
 
     const headers = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN'];
 
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: BoxDecoration(
-        color: AppColors.inlineCalendarBg,
+        color: calBg,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -340,59 +409,67 @@ class _InlineMonthCalendar extends StatelessWidget {
             children: [
               Text(
                 'tháng ${displayMonth.month} năm ${displayMonth.year} >',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: textP,
                 ),
               ),
               const Spacer(),
               InkWell(
-                onTap: () => onMonthChanged(DateTime(displayMonth.year, displayMonth.month - 1)),
+                onTap: () => onMonthChanged(
+                  DateTime(displayMonth.year, displayMonth.month - 1),
+                ),
                 child: const Padding(
                   padding: EdgeInsets.all(4),
-                  child: Icon(Icons.chevron_left_rounded, size: 22, color: AppColors.textPrimary),
+                  child: Icon(Icons.chevron_left_rounded, size: 20),
                 ),
               ),
               const SizedBox(width: 8),
               InkWell(
-                onTap: () => onMonthChanged(DateTime(displayMonth.year, displayMonth.month + 1)),
+                onTap: () => onMonthChanged(
+                  DateTime(displayMonth.year, displayMonth.month + 1),
+                ),
                 child: const Padding(
                   padding: EdgeInsets.all(4),
-                  child: Icon(Icons.chevron_right_rounded, size: 22, color: AppColors.textPrimary),
+                  child: Icon(Icons.chevron_right_rounded, size: 20),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: headers
                 .map((h) => Expanded(
                       child: Center(
                         child: Text(
                           h,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                            color: textS,
                           ),
                         ),
                       ),
                     ))
                 .toList(),
           ),
-          const SizedBox(height: 8),
-          ...List.generate(rows, (r) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Row(
+          const SizedBox(height: 6),
+          Column(
+            children: List.generate(rows, (r) {
+              return Row(
                 children: List.generate(7, (c) {
-                  final idx = r * 7 + c;
-                  final dayNum = idx - leadingBlanks + 1;
+                  final cellIndex = r * 7 + c;
+                  final dayNum = cellIndex - leadingBlanks + 1;
                   if (dayNum < 1 || dayNum > daysInMonth) {
-                    return const Expanded(child: SizedBox(height: 30));
+                    return const Expanded(child: SizedBox(height: 32));
                   }
-                  final cellDate = DateTime(displayMonth.year, displayMonth.month, dayNum);
+                  final cellDate = DateTime(
+                    displayMonth.year,
+                    displayMonth.month,
+                    dayNum,
+                  );
                   final isSelected = cellDate.year == selectedDate.year &&
                       cellDate.month == selectedDate.month &&
                       cellDate.day == selectedDate.day;
@@ -400,24 +477,20 @@ class _InlineMonthCalendar extends StatelessWidget {
                   return Expanded(
                     child: GestureDetector(
                       onTap: () => onDateSelected(cellDate),
-                      child: Center(
-                        child: Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColors.inlineCalendarSelected
-                                : Colors.transparent,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Center(
-                            child: Text(
-                              '$dayNum',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-                                color: AppColors.textPrimary,
-                              ),
+                      child: Container(
+                        height: 32,
+                        margin: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isSelected ? brandG : Colors.transparent,
+                        ),
+                        child: Center(
+                          child: Text(
+                            '$dayNum',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                              color: isSelected ? (isDark ? const Color(0xFF111713) : Colors.white) : textP,
                             ),
                           ),
                         ),
@@ -425,12 +498,11 @@ class _InlineMonthCalendar extends StatelessWidget {
                     ),
                   );
                 }),
-              ),
-            );
-          }),
+              );
+            }),
+          ),
         ],
       ),
     );
   }
 }
-

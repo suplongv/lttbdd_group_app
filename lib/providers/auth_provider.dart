@@ -38,6 +38,20 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> loginDemo() async {
+    _setLoading(true);
+    try {
+      _user = await _authService.signInAsDemo();
+      _errorMessage = null;
+      _setLoading(false);
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString();
+      _setLoading(false);
+      return false;
+    }
+  }
+
   Future<bool> register({
     required String email,
     required String password,

@@ -16,16 +16,21 @@ class AnalyticsScreen extends StatefulWidget {
 }
 
 class _AnalyticsScreenState extends State<AnalyticsScreen> {
-  bool _isYearly = false; // Hàng Tháng / Hàng Năm
-  bool _showIncomeTab = false; // Chi tiêu / Thu nhập
+  bool _isYearly = false;
+  bool _showIncomeTab = false;
   DateTime _selectedDate = DateTime.now();
 
   void _openSearchSheet(BuildContext context, ExpenseProvider provider) {
     String query = '';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetBg = isDark ? const Color(0xFF161E18) : AppColors.creamBg;
+    final cardBg = isDark ? const Color(0xFF222E25) : AppColors.cardSage;
+    final inputBg = isDark ? const Color(0xFF233027) : Colors.white;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.creamBg,
+      backgroundColor: sheetBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -66,7 +71,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       hintText: 'Tìm giao dịch theo danh mục hoặc ghi chú...',
                       prefixIcon: const Icon(Icons.search_rounded),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: inputBg,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(24),
                         borderSide: BorderSide.none,
@@ -87,7 +92,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               return Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: AppColors.cardSage,
+                                  color: cardBg,
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: Row(
@@ -131,69 +136,74 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     );
   }
 
-  static const List<Color> _chartPalette = [
-    Color(0xFFEC407A),
-    Color(0xFF5C6BC0),
-    Color(0xFF26A69A),
-    Color(0xFFFFA726),
-    Color(0xFF8D6E63),
-    Color(0xFFAB47BC),
-    Color(0xFF42A5F5),
-    Color(0xFF66BB6A),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ExpenseProvider>();
-    final periodTx = _isYearly
-        ? provider.transactionsForYear(_selectedDate.year)
-        : provider.transactionsForMonth(_selectedDate);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final totalExpense = periodTx
+    final bgColor = AppColors.getBgColor(context);
+    final headerColor = AppColors.getHeaderColor(context);
+    final headerTitleColor = AppColors.getHeaderTitleColor(context);
+    final containerBg = isDark ? const Color(0xFF1B241C) : Colors.white;
+    final pillBg = isDark ? const Color(0xFF253329) : Colors.white;
+    final textP = AppColors.getTextPrimaryColor(context);
+    final textS = AppColors.getTextSecondaryColor(context);
+
+    // Tính toán số liệu theoTháng hoặc Năm
+    List<TransactionItem> scopeTransactions;
+    if (_isYearly) {
+      scopeTransactions = provider.transactionsForYear(_selectedDate.year);
+    } else {
+      scopeTransactions = provider.transactionsForMonth(_selectedDate);
+    }
+
+    final totalExpense = scopeTransactions
         .where((t) => t.type == TransactionType.expense)
-        .fold(0.0, (s, t) => s + t.amount);
-    final totalIncome = periodTx
+        .fold(0.0, (sum, t) => sum + t.amount);
+
+    final totalIncome = scopeTransactions
         .where((t) => t.type == TransactionType.income)
-        .fold(0.0, (s, t) => s + t.amount);
+        .fold(0.0, (sum, t) => sum + t.amount);
+
     final netTotal = totalIncome - totalExpense;
 
     final targetType = _showIncomeTab ? TransactionType.income : TransactionType.expense;
-    final targetSum = _showIncomeTab ? totalIncome : totalExpense;
+    final filtered = scopeTransactions.where((t) => t.type == targetType).toList();
 
-    final Map<String, double> byCategory = {};
-    for (final tx in periodTx) {
-      if (tx.type == targetType) {
-        byCategory[tx.categoryId] = (byCategory[tx.categoryId] ?? 0) + tx.amount;
-      }
+    final Map<String, double> categorySums = {};
+    for (final t in filtered) {
+      categorySums[t.categoryId] = (categorySums[t.categoryId] ?? 0) + t.amount;
     }
 
-    final sorted = byCategory.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    final totalTargetSum = _showIncomeTab ? totalIncome : totalExpense;
 
-    final List<_DonutSlice> slices = List.generate(sorted.length, (i) {
-      final entry = sorted[i];
-      final cat = provider.findCategory(entry.key, fallbackType: targetType);
-      final pct = targetSum > 0 ? (entry.value / targetSum * 100) : 0.0;
-      return _DonutSlice(
-        label: cat.name,
-        amount: entry.value,
-        percentage: pct,
-        color: _chartPalette[i % _chartPalette.length],
-      );
-    });
+    final List<_DonutSlice> slices = [];
+    if (totalTargetSum > 0) {
+      categorySums.forEach((catId, sum) {
+        final cat = provider.findCategory(catId, fallbackType: targetType);
+        final pct = (sum / totalTargetSum) * 100;
+        slices.add(_DonutSlice(
+          label: cat.name,
+          amount: sum,
+          percentage: pct,
+          color: cat.color,
+        ));
+      });
+      slices.sort((a, b) => b.amount.compareTo(a.amount));
+    }
 
     return Scaffold(
-      backgroundColor: AppColors.creamBg,
+      backgroundColor: bgColor,
       body: Column(
         children: [
-          // Header xanh lá pastel (#92C58E) với nút chuyển Hàng Tháng / Hàng Năm
+          // Header
           Container(
-            color: AppColors.headerGreen,
+            color: headerColor,
             padding: EdgeInsets.only(
               top: MediaQuery.of(context).padding.top + 10,
               bottom: 14,
-              left: 18,
-              right: 18,
+              left: 20,
+              right: 20,
             ),
             child: Row(
               children: [
@@ -204,7 +214,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       height: 36,
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFB5C7B1),
+                        color: isDark ? const Color(0xFF28382B) : const Color(0xFFB5C7B1),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
@@ -230,13 +240,13 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   child: Container(
                     width: 38,
                     height: 38,
-                    decoration: const BoxDecoration(
-                      color: AppColors.headerCircleBtn,
+                    decoration: BoxDecoration(
+                      color: AppColors.headerCircleBtn.withValues(alpha: 0.3),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.search_rounded,
-                      color: AppColors.headerTitleGreen,
+                      color: headerTitleColor,
                       size: 22,
                     ),
                   ),
@@ -249,9 +259,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  // Phần nền trắng phía trên (chọn ngày, 3 ô thống kê, biểu đồ Donut)
+                  // Phần nền phía trên
                   Container(
-                    color: Colors.white,
+                    color: containerBg,
                     padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
                     child: Column(
                       children: [
@@ -300,7 +310,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           label: 'Thu chi',
                           value:
                               '${netTotal >= 0 ? '+' : ''}${formatVND(netTotal, withSpace: false, symbol: '₫')}',
-                          valueColor: AppColors.textPrimary,
+                          valueColor: textP,
                         ),
 
                         const SizedBox(height: 14),
@@ -317,7 +327,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                     border: Border(
                                       bottom: BorderSide(
                                         color: !_showIncomeTab
-                                            ? const Color(0xFF707870)
+                                            ? (isDark ? const Color(0xFF82C485) : const Color(0xFF707870))
                                             : const Color(0xFFD5DAD4),
                                         width: !_showIncomeTab ? 2.2 : 1,
                                       ),
@@ -332,8 +342,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                           ? FontWeight.w800
                                           : FontWeight.w500,
                                       color: !_showIncomeTab
-                                          ? AppColors.textPrimary
-                                          : AppColors.textSecondary,
+                                          ? textP
+                                          : textS,
                                     ),
                                   ),
                                 ),
@@ -348,7 +358,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                     border: Border(
                                       bottom: BorderSide(
                                         color: _showIncomeTab
-                                            ? const Color(0xFF707870)
+                                            ? (isDark ? const Color(0xFF82C485) : const Color(0xFF707870))
                                             : const Color(0xFFD5DAD4),
                                         width: _showIncomeTab ? 2.2 : 1,
                                       ),
@@ -363,8 +373,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                           ? FontWeight.w800
                                           : FontWeight.w500,
                                       color: _showIncomeTab
-                                          ? AppColors.textPrimary
-                                          : AppColors.textSecondary,
+                                          ? textP
+                                          : textS,
                                     ),
                                   ),
                                 ),
@@ -375,7 +385,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
                         const SizedBox(height: 22),
 
-                        // Biểu đồ tròn Donut hoặc thông báo trống
+                        // Biểu đồ tròn Donut
                         if (slices.isEmpty)
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 44),
@@ -393,7 +403,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                             ),
                           ),
                           const SizedBox(height: 20),
-                          // Chú thích từng danh mục dạng pill viền mảnh
+                          // Chú thích từng danh mục dạng pill
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: slices.map((s) {
@@ -401,9 +411,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                 margin: const EdgeInsets.only(bottom: 6),
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: pillBg,
                                   borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: const Color(0xFFA0A79F)),
+                                  border: Border.all(color: isDark ? const Color(0xFF2C3C2E) : const Color(0xFFA0A79F)),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -419,10 +429,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                     const SizedBox(width: 6),
                                     Text(
                                       '${s.label} (${formatVND(s.amount, withSpace: false, symbol: '₫')})',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.textPrimary,
+                                        color: textP,
                                       ),
                                     ),
                                   ],
@@ -457,12 +467,16 @@ class _HeaderModeTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeBg = isDark ? const Color(0xFF384E3D) : const Color(0xFFDCE3D6);
+    final headerTitleColor = AppColors.getHeaderTitleColor(context);
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: isActive ? const Color(0xFFDCE3D6) : Colors.transparent,
+          color: isActive ? activeBg : Colors.transparent,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Text(
@@ -470,7 +484,7 @@ class _HeaderModeTab extends StatelessWidget {
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
-            color: AppColors.headerTitleGreen,
+            color: headerTitleColor,
           ),
         ),
       ),
@@ -491,10 +505,13 @@ class _BorderedStatBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textS = AppColors.getTextSecondaryColor(context);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFA0A79F), width: 1),
+        border: Border.all(color: isDark ? const Color(0xFF2C3C2E) : const Color(0xFFA0A79F), width: 1),
         borderRadius: BorderRadius.circular(3),
       ),
       child: Row(
@@ -502,7 +519,7 @@ class _BorderedStatBox extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 11.5, color: textS),
           ),
           Flexible(
             child: Text(
@@ -544,72 +561,34 @@ class _DonutChartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final outerRadius = math.min(size.width, size.height) / 2;
-    final innerRadius = outerRadius * 0.48;
-    final strokeWidth = outerRadius - innerRadius;
-    final ringRadius = innerRadius + strokeWidth / 2;
+    final radius = math.min(size.width, size.height) / 2;
+    const strokeWidth = 38.0;
+
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.butt;
 
     double startAngle = -math.pi / 2;
-    final totalPct = slices.fold(0.0, (s, item) => s + item.percentage);
-    if (totalPct <= 0) return;
 
     for (final slice in slices) {
-      final sweepAngle = (slice.percentage / totalPct) * 2 * math.pi;
-
-      final paint = Paint()
-        ..color = slice.color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth;
+      final sweepAngle = (slice.percentage / 100) * 2 * math.pi;
+      paint.color = slice.color;
 
       canvas.drawArc(
-        Rect.fromCircle(center: center, radius: ringRadius),
+        Rect.fromCircle(center: center, radius: radius - strokeWidth / 2),
         startAngle,
         sweepAngle,
         false,
         paint,
       );
 
-      // Đường phân cách màu trắng giữa các phần
-      if (slices.length > 1) {
-        final dividerPaint = Paint()
-          ..color = Colors.white
-          ..strokeWidth = 2.5;
-        final dx = math.cos(startAngle) * outerRadius;
-        final dy = math.sin(startAngle) * outerRadius;
-        canvas.drawLine(center, center + Offset(dx, dy), dividerPaint);
-      }
-
-      // Nhãn phần trăm nằm giữa lát biểu đồ
-      if (slice.percentage >= 6) {
-        final midAngle = startAngle + sweepAngle / 2;
-        final labelPos = Offset(
-          center.dx + math.cos(midAngle) * ringRadius,
-          center.dy + math.sin(midAngle) * ringRadius,
-        );
-
-        final textPainter = TextPainter(
-          text: TextSpan(
-            text: '${slice.percentage.round()}%',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-
-        textPainter.paint(
-          canvas,
-          labelPos - Offset(textPainter.width / 2, textPainter.height / 2),
-        );
-      }
-
       startAngle += sweepAngle;
     }
   }
 
   @override
-  bool shouldRepaint(covariant _DonutChartPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _DonutChartPainter oldDelegate) {
+    return oldDelegate.slices != slices;
+  }
 }
-

@@ -34,6 +34,15 @@ class _SelectCategoryScreenState extends State<SelectCategoryScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ExpenseProvider>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final bgColor = AppColors.getBgColor(context);
+    final cardColor = AppColors.getCardColor(context);
+    final inputBg = AppColors.getInputColor(context);
+    final brandG = AppColors.getBrandGreen(context);
+    final textP = AppColors.getTextPrimaryColor(context);
+    final textS = AppColors.getTextSecondaryColor(context);
+
     final sourceList = _isIncome ? provider.incomeCategories : provider.expenseCategories;
     final filtered = _query.isEmpty
         ? sourceList
@@ -42,21 +51,21 @@ class _SelectCategoryScreenState extends State<SelectCategoryScreen> {
             .toList();
 
     return Scaffold(
-      backgroundColor: AppColors.creamBg,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: AppColors.creamBg,
-        foregroundColor: AppColors.darkGreen,
+        backgroundColor: bgColor,
+        foregroundColor: brandG,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: Icon(Icons.arrow_back_rounded, color: brandG),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Chọn danh mục',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: AppColors.darkGreen,
+            color: brandG,
           ),
         ),
       ),
@@ -93,14 +102,14 @@ class _SelectCategoryScreenState extends State<SelectCategoryScreen> {
             Container(
               height: 40,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: inputBg,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: const Color(0xFFD5DCCD)),
+                border: Border.all(color: isDark ? const Color(0xFF2C3C2E) : const Color(0xFFD5DCCD)),
               ),
               child: TextField(
                 controller: _searchController,
                 onChanged: (val) => setState(() => _query = val.trim()),
-                style: const TextStyle(fontSize: 13.5, color: AppColors.textPrimary),
+                style: TextStyle(fontSize: 13.5, color: textP),
                 decoration: const InputDecoration(
                   hintText: 'Tìm kiếm danh mục...',
                   hintStyle: TextStyle(fontSize: 13, color: AppColors.textMuted),
@@ -115,10 +124,10 @@ class _SelectCategoryScreenState extends State<SelectCategoryScreen> {
 
             Text(
               _isIncome ? 'Danh mục thu nhập' : 'Danh mục chi tiêu',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w800,
-                color: AppColors.darkGreen,
+                color: brandG,
               ),
             ),
 
@@ -148,7 +157,7 @@ class _SelectCategoryScreenState extends State<SelectCategoryScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
-                        color: AppColors.cardSage,
+                        color: cardColor,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Row(
@@ -158,17 +167,17 @@ class _SelectCategoryScreenState extends State<SelectCategoryScreen> {
                           Expanded(
                             child: Text(
                               cat.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
+                                color: textP,
                               ),
                             ),
                           ),
-                          const Icon(
+                          Icon(
                             Icons.chevron_right_rounded,
                             size: 20,
-                            color: AppColors.textSecondary,
+                            color: textS,
                           ),
                         ],
                       ),
@@ -197,13 +206,18 @@ class _SegmentPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeG = AppColors.getBrandGreen(context);
+    final inactiveBg = isDark ? const Color(0xFF233027) : const Color(0xFFD5DDD0);
+    final textP = AppColors.getTextPrimaryColor(context);
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         height: 36,
         decoration: BoxDecoration(
-          color: isActive ? AppColors.darkGreen : const Color(0xFFD5DDD0),
+          color: isActive ? activeG : inactiveBg,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Center(
@@ -212,7 +226,7 @@ class _SegmentPill extends StatelessWidget {
             style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
-              color: isActive ? Colors.white : AppColors.textPrimary,
+              color: isActive ? (isDark ? const Color(0xFF111713) : Colors.white) : textP,
             ),
           ),
         ),
@@ -220,4 +234,3 @@ class _SegmentPill extends StatelessWidget {
     );
   }
 }
-

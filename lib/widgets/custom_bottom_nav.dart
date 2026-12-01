@@ -23,14 +23,21 @@ class CustomBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).padding.bottom;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final navBg = isDark ? const Color(0xFF161E18) : AppColors.navBarBg;
+    final navBorder = isDark ? const Color(0xFF253328) : AppColors.navBorder;
+    final activeCircleBg = isDark ? const Color(0xFF222E25) : AppColors.navActiveCircle;
+    final activeColor = isDark ? const Color(0xFF82C485) : AppColors.darkGreen;
+    final inactiveColor = isDark ? const Color(0xFF9CB2A1) : AppColors.textPrimary;
 
     return Container(
       height: 70 + bottomInset,
       padding: EdgeInsets.only(bottom: bottomInset),
-      decoration: const BoxDecoration(
-        color: AppColors.navBarBg,
+      decoration: BoxDecoration(
+        color: navBg,
         border: Border(
-          top: BorderSide(color: AppColors.navBorder, width: 0.8),
+          top: BorderSide(color: navBorder, width: 0.8),
         ),
       ),
       child: Row(
@@ -53,12 +60,12 @@ class CustomBottomNav extends StatelessWidget {
                         width: 66,
                         height: 66,
                         decoration: BoxDecoration(
-                          color: AppColors.navActiveCircle,
+                          color: activeCircleBg,
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.navBorder, width: 1),
+                          border: Border.all(color: navBorder, width: 1),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.06),
+                              color: Colors.black.withValues(alpha: 0.12),
                               blurRadius: 8,
                               offset: const Offset(0, 2),
                             ),
@@ -70,17 +77,17 @@ class CustomBottomNav extends StatelessWidget {
                             Icon(
                               item.activeIcon,
                               size: 22,
-                              color: AppColors.darkGreen,
+                              color: activeColor,
                             ),
                             const SizedBox(height: 2),
                             Text(
                               item.label,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.darkGreen,
+                                color: activeColor,
                               ),
                             ),
                           ],
@@ -95,17 +102,17 @@ class CustomBottomNav extends StatelessWidget {
                         Icon(
                           item.icon,
                           size: 22,
-                          color: AppColors.textPrimary,
+                          color: inactiveColor,
                         ),
                         const SizedBox(height: 3),
                         Text(
                           item.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.textPrimary,
+                            color: inactiveColor,
                           ),
                         ),
                       ],
@@ -131,4 +138,3 @@ class _NavSpec {
     required this.label,
   });
 }
-

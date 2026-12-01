@@ -25,6 +25,32 @@ class TransactionItem {
     required this.date,
     this.note = '',
   });
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'categoryId': categoryId,
+      'categoryName': categoryName,
+      'subcategory': subcategory,
+      'amount': amount,
+      'type': type == TransactionType.income ? 'income' : 'expense',
+      'date': date.toIso8601String(),
+      'note': note,
+    };
+  }
+
+  factory TransactionItem.fromMap(Map<String, dynamic> map) {
+    return TransactionItem(
+      id: map['id'] as String? ?? '',
+      categoryId: map['categoryId'] as String? ?? 'other',
+      categoryName: map['categoryName'] as String? ?? 'Khác',
+      subcategory: map['subcategory'] as String?,
+      amount: (map['amount'] as num?)?.toDouble() ?? 0.0,
+      type: map['type'] == 'income' ? TransactionType.income : TransactionType.expense,
+      date: map['date'] != null ? DateTime.parse(map['date'] as String) : DateTime.now(),
+      note: map['note'] as String? ?? '',
+    );
+  }
 }
 
 class ExpenseCategory {
@@ -101,6 +127,28 @@ class SavingsGoal {
     this.icon,
     this.note = '',
   });
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'name': name,
+      'targetAmount': targetAmount,
+      'currentAmount': currentAmount,
+      'icon': icon,
+      'note': note,
+    };
+  }
+
+  factory SavingsGoal.fromMap(Map<String, dynamic> map) {
+    return SavingsGoal(
+      id: map['id'] as String? ?? '',
+      name: map['name'] as String? ?? '',
+      targetAmount: (map['targetAmount'] as num?)?.toDouble() ?? 0.0,
+      currentAmount: (map['currentAmount'] as num?)?.toDouble() ?? 0.0,
+      icon: map['icon'] as String?,
+      note: map['note'] as String? ?? '',
+    );
+  }
 
   double get progressPercentage {
     if (targetAmount <= 0) return 0;

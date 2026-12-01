@@ -48,10 +48,23 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _fillDemoAndLogin() {
+  void _fillDemoAndLogin() async {
     _emailController.text = 'demo@gmail.com';
     _passwordController.text = 'password123';
-    _handleLogin();
+    final authProvider = context.read<AuthProvider>();
+    final success = await authProvider.loginDemo();
+    if (!mounted) return;
+
+    if (success) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } else if (authProvider.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(authProvider.errorMessage!),
+          backgroundColor: AppColors.expenseRed,
+        ),
+      );
+    }
   }
 
   void _showForgotPasswordDialog() {
@@ -310,14 +323,18 @@ class _LoginScreenState extends State<LoginScreen> {
                         final success = await authProvider.signInWithGoogle();
                         if (!mounted) return;
                         if (success) {
-                          Navigator.of(context).popUntil((route) => route.isFirst);
+                          if (context.mounted) {
+                            Navigator.of(context).popUntil((route) => route.isFirst);
+                          }
                         } else if (authProvider.errorMessage != null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(authProvider.errorMessage!),
-                              backgroundColor: AppColors.expenseRed,
-                            ),
-                          );
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(authProvider.errorMessage!),
+                                backgroundColor: AppColors.expenseRed,
+                              ),
+                            );
+                          }
                         }
                       },
                       style: OutlinedButton.styleFrom(

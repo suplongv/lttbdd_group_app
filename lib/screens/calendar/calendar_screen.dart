@@ -19,10 +19,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   void _openSearchSheet(BuildContext context, ExpenseProvider provider) {
     String searchQuery = '';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetBg = isDark ? const Color(0xFF161E18) : AppColors.creamBg;
+    final cardBg = isDark ? const Color(0xFF222E25) : AppColors.cardSage;
+    final inputBg = isDark ? const Color(0xFF233027) : Colors.white;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.creamBg,
+      backgroundColor: sheetBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -63,7 +68,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       hintText: 'Tìm giao dịch theo danh mục hoặc ghi chú...',
                       prefixIcon: const Icon(Icons.search_rounded),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: inputBg,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(24),
                         borderSide: BorderSide.none,
@@ -84,7 +89,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               return Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: AppColors.cardSage,
+                                  color: cardBg,
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: Row(
@@ -133,6 +138,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final provider = context.watch<ExpenseProvider>();
     final dayTransactions = provider.transactionsForDate(_selectedDate);
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = AppColors.getBgColor(context);
+    final headerColor = AppColors.getHeaderColor(context);
+    final headerTitleColor = AppColors.getHeaderTitleColor(context);
+    final cardColor = AppColors.getCardColor(context);
+    final textP = AppColors.getTextPrimaryColor(context);
+    final textS = AppColors.getTextSecondaryColor(context);
+    final brandG = AppColors.getBrandGreen(context);
+
     final dayIncome = dayTransactions
         .where((t) => t.type == TransactionType.income)
         .fold(0.0, (s, t) => s + t.amount);
@@ -150,12 +164,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
     const weekdays = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN'];
 
     return Scaffold(
-      backgroundColor: AppColors.creamBg,
+      backgroundColor: bgColor,
       body: Column(
         children: [
-          // Header xanh lá pastel (#92C58E) với tiêu đề "Lịch" & nút tìm kiếm tròn
+          // Header
           Container(
-            color: AppColors.headerGreen,
+            color: headerColor,
             padding: EdgeInsets.only(
               top: MediaQuery.of(context).padding.top + 10,
               bottom: 14,
@@ -165,14 +179,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
             child: Row(
               children: [
                 const SizedBox(width: 38),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Lịch',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.headerTitleGreen,
+                      color: headerTitleColor,
                     ),
                   ),
                 ),
@@ -181,13 +195,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   child: Container(
                     width: 38,
                     height: 38,
-                    decoration: const BoxDecoration(
-                      color: AppColors.headerCircleBtn,
+                    decoration: BoxDecoration(
+                      color: AppColors.headerCircleBtn.withValues(alpha: 0.3),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.search_rounded,
-                      color: AppColors.headerTitleGreen,
+                      color: headerTitleColor,
                       size: 22,
                     ),
                   ),
@@ -201,7 +215,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
               child: Column(
                 children: [
-                  // Thanh chọn ngày vàng nhạt
+                  // Thanh chọn ngày
                   DateSelectorBar(
                     selectedDate: _selectedDate,
                     onPrevious: () => setState(() {
@@ -225,11 +239,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
                   const SizedBox(height: 14),
 
-                  // Khung lịch tháng (#E9EFD5)
+                  // Khung lịch tháng
                   Container(
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
                     decoration: BoxDecoration(
-                      color: AppColors.calendarBg,
+                      color: cardColor,
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: Column(
@@ -238,12 +252,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                           decoration: BoxDecoration(
-                            color: AppColors.calendarHeaderBg,
+                            color: isDark ? const Color(0xFF28362B) : AppColors.calendarHeaderBg,
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Row(
                             children: List.generate(7, (idx) {
-                              Color textColor = AppColors.textPrimary;
+                              Color textColor = textP;
                               if (idx == 5) textColor = AppColors.incomeBlue;
                               if (idx == 6) textColor = AppColors.expenseRed;
 
@@ -281,7 +295,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                 final isSelected = dayNum == _selectedDate.day;
                                 final hasTx = provider.transactionsForDate(cellDate).isNotEmpty;
 
-                                Color dayColor = AppColors.textPrimary;
+                                Color dayColor = textP;
                                 if (c == 5) dayColor = AppColors.incomeBlue;
                                 if (c == 6) dayColor = AppColors.expenseRed;
 
@@ -294,7 +308,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                         height: 36,
                                         decoration: BoxDecoration(
                                           color: isSelected
-                                              ? AppColors.calendarSelected
+                                              ? (isDark ? const Color(0xFF2D4233) : AppColors.calendarSelected)
                                               : Colors.transparent,
                                           shape: BoxShape.circle,
                                         ),
@@ -316,8 +330,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                                 width: 4,
                                                 height: 4,
                                                 margin: const EdgeInsets.only(top: 1),
-                                                decoration: const BoxDecoration(
-                                                  color: AppColors.darkGreen,
+                                                decoration: BoxDecoration(
+                                                  color: brandG,
                                                   shape: BoxShape.circle,
                                                 ),
                                               ),
@@ -341,7 +355,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.calendarBg,
+                      color: cardColor,
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: Row(
@@ -375,7 +389,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     ),
                   ),
 
-                  // Danh sách giao dịch của ngày đang chọn (nếu có)
+                  // Danh sách giao dịch của ngày đang chọn
                   if (dayTransactions.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     ListView.separated(
@@ -391,7 +405,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         return Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
-                            color: AppColors.cardSage,
+                            color: cardColor,
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Row(
@@ -404,18 +418,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                   children: [
                                     Text(
                                       tx.categoryName,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.textPrimary,
+                                        color: textP,
                                       ),
                                     ),
                                     if (tx.note.isNotEmpty)
                                       Text(
                                         tx.note,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11.5,
-                                          color: AppColors.textSecondary,
+                                          color: textS,
                                         ),
                                       ),
                                   ],
@@ -460,20 +474,24 @@ class _SummaryMiniCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final boxBg = isDark ? const Color(0xFF253329) : AppColors.summaryBoxBg;
+    final textP = AppColors.getTextPrimaryColor(context);
+
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       decoration: BoxDecoration(
-        color: AppColors.summaryBoxBg,
+        color: boxBg,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              color: textP,
             ),
           ),
           const SizedBox(height: 6),
@@ -495,4 +513,3 @@ class _SummaryMiniCard extends StatelessWidget {
     );
   }
 }
-

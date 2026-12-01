@@ -5,6 +5,7 @@ import 'firebase_options.dart';
 import 'theme/app_theme.dart';
 import 'providers/expense_provider.dart';
 import 'providers/auth_provider.dart';
+import 'providers/theme_provider.dart';
 import 'screens/auth/welcome_screen.dart';
 import 'screens/main_navigation_screen.dart';
 
@@ -28,21 +29,36 @@ class ExpensePlannerApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => ExpenseProvider()),
-      ],
-      child: MaterialApp(
-        title: 'Save For You - Sổ Chi Tiêu & Tiết Kiệm',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        home: Consumer<AuthProvider>(
-          builder: (context, auth, _) {
-            if (auth.isAuthenticated) {
-              return const MainNavigationScreen();
-            }
-            return const WelcomeScreen();
+        ChangeNotifierProxyProvider<AuthProvider, ExpenseProvider>(
+          create: (_) => ExpenseProvider(),
+          update: (_, auth, expense) {
+            final ep = expense ?? ExpenseProvider();
+            final isDemo = auth.user?.email == 'demo@gmail.com';
+            ep.updateUser(auth.user?.uid, isDemoUser: isDemo);
+            return ep;
           },
         ),
+      ],
+      child: Consumer<ThemeProvider>(
+        builder: (context, themeProvider, _) {
+          return MaterialApp(
+            title: 'Save For You - Sổ Chi Tiêu & Tiết Kiệm',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: themeProvider.themeMode,
+            home: Consumer<AuthProvider>(
+              builder: (context, auth, _) {
+                if (auth.isAuthenticated) {
+                  return const MainNavigationScreen();
+                }
+                return const WelcomeScreen();
+              },
+            ),
+          );
+        },
       ),
     );
   }

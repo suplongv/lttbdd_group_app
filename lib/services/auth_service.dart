@@ -1,6 +1,6 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_auth/firebase_auth.dart' as fb;
-import 'package:google_sign_in/google_sign_in.dart';
 import '../models/user_model.dart';
 
 class AuthService {
@@ -48,6 +48,39 @@ class AuthService {
     } catch (e) {
       if (e is AuthException) rethrow;
       throw AuthException('Đã xảy ra lỗi không xác định. Vui lòng thử lại.');
+    }
+  }
+
+  Future<AppUser> signInAsDemo() async {
+    const demoEmail = 'demo@gmail.com';
+    const demoPass = 'password123';
+
+    try {
+      final credential = await _firebaseAuth.signInWithEmailAndPassword(
+        email: demoEmail,
+        password: demoPass,
+      );
+      return _mapFirebaseUser(credential.user)!;
+    } catch (_) {
+      try {
+        final credential = await _firebaseAuth.createUserWithEmailAndPassword(
+          email: demoEmail,
+          password: demoPass,
+        );
+        final user = credential.user;
+        if (user != null) {
+          await user.updateDisplayName('Tài khoản Demo');
+          await user.reload();
+          return _mapFirebaseUser(_firebaseAuth.currentUser)!;
+        }
+      } catch (_) {}
+
+      return AppUser(
+        uid: 'demo_user_guest',
+        email: demoEmail,
+        displayName: 'Tài khoản Demo',
+        createdAt: DateTime.now(),
+      );
     }
   }
 
@@ -145,25 +178,22 @@ class AuthService {
 
   Future<AppUser> signInWithGoogle() async {
     try {
-      if (GoogleSignIn.instance.supportsAuthenticate()) {
-        await GoogleSignIn.instance.initialize();
-        final GoogleSignInAccount account = await GoogleSignIn.instance.authenticate();
+      final googleProvider = fb.GoogleAuthProvider();
+      fb.UserCredential userCredential;
 
-        final GoogleSignInAuthentication googleAuth = account.authentication;
-        final fb.OAuthCredential credential = fb.GoogleAuthProvider.credential(
-          idToken: googleAuth.idToken,
-        );
-
-        final userCredential = await _firebaseAuth.signInWithCredential(credential);
-        final user = userCredential.user;
-        if (user == null) {
-          throw AuthException('Đăng nhập Google thất bại.');
-        }
-
-        return _mapFirebaseUser(user)!;
+      if (kIsWeb) {
+        // Trên Web: Dùng Cửa sổ Popup đăng nhập chuẩn của Firebase
+        userCredential = await _firebaseAuth.signInWithPopup(googleProvider);
       } else {
-        throw AuthException('Nền tảng này hiện chưa hỗ trợ Đăng nhập bằng Google.');
+        // Trên Android / Desktop
+        userCredential = await _firebaseAuth.signInWithProvider(googleProvider);
       }
+
+      final user = userCredential.user;
+      if (user == null) {
+        throw AuthException('Đăng nhập Google thất bại.');
+      }
+      return _mapFirebaseUser(user)!;
     } on fb.FirebaseAuthException catch (e) {
       throw AuthException(_handleFirebaseAuthError(e));
     } catch (e) {

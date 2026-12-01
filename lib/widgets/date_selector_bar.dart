@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 
-/// Thanh chọn ngày/tháng màu vàng nhạt "< 16/10/2026 ( Thứ 6 ) >"
+/// Thanh chọn ngày/tháng với màu sắc tương thích linh hoạt giữa Light & Dark Mode
 class DateSelectorBar extends StatelessWidget {
   final DateTime selectedDate;
   final VoidCallback onPrevious;
@@ -21,11 +21,14 @@ class DateSelectorBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pillBg = AppColors.getDatePillBg(context);
+    final pillText = AppColors.getDatePillText(context);
+
     return Container(
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
-        color: AppColors.datePillBg,
+        color: pillBg,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -33,7 +36,7 @@ class DateSelectorBar extends StatelessWidget {
           IconButton(
             onPressed: onPrevious,
             icon: const Icon(Icons.chevron_left_rounded, size: 22),
-            color: AppColors.datePillText,
+            color: pillText,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
           ),
@@ -44,10 +47,10 @@ class DateSelectorBar extends StatelessWidget {
               child: Center(
                 child: Text(
                   customLabel ?? formatPillDate(selectedDate),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.datePillText,
+                    fontWeight: FontWeight.w700,
+                    color: pillText,
                   ),
                 ),
               ),
@@ -56,7 +59,7 @@ class DateSelectorBar extends StatelessWidget {
           IconButton(
             onPressed: onNext,
             icon: const Icon(Icons.chevron_right_rounded, size: 22),
-            color: AppColors.datePillText,
+            color: pillText,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
           ),
@@ -65,4 +68,3 @@ class DateSelectorBar extends StatelessWidget {
     );
   }
 }
-

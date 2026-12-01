@@ -190,96 +190,175 @@ final List<PresetItem> initialPresetItems = [
   PresetItem(id: 'p2', categoryId: 'food', name: 'Cà phê sáng', price: 25000, marketPrice: 25000, unit: 'ly'),
   PresetItem(id: 'p3', categoryId: 'food', name: 'Cơm trưa văn phòng', price: 45000, marketPrice: 45000, unit: 'phần'),
   PresetItem(id: 'p4', categoryId: 'transport', name: 'Đổ xăng xe máy', price: 70000, marketPrice: 70000, unit: 'lần'),
-  PresetItem(id: 'p5', categoryId: 'housing', name: 'Tiền thuê nhà', price: 2500000, marketPrice: 2500000, unit: 'tháng'),
+  PresetItem(id: 'p5', categoryId: 'housing', name: 'Tiền thuê nhà', price: 3500000, marketPrice: 3500000, unit: 'tháng'),
   PresetItem(id: 'p6', categoryId: 'daily', name: 'Mua đồ siêu thị', price: 160000, marketPrice: 160000, unit: 'lần'),
 ];
 
-final List<SavingsGoal> initialSavingsGoals = [
-  SavingsGoal(
-    id: 'sav-1',
-    name: 'Quỹ Dự Phòng Khẩn Cấp (3-6 tháng)',
-    targetAmount: 30000000,
-    currentAmount: 5000000,
-    icon: 'shield',
-    note: 'Tiền mặt an toàn đề phòng sự cố bất ngờ',
-  ),
-  SavingsGoal(
-    id: 'sav-2',
-    name: 'Mua sắm thiết bị & Du lịch',
-    targetAmount: 15000000,
-    currentAmount: 2500000,
-    icon: 'flight',
-    note: 'Tích lũy mua sắm',
-  ),
-];
-
-List<TransactionItem> buildInitialTransactions() {
+/// Bộ dữ liệu DEMO ĐẦY ĐỦ dành riêng cho tài khoản Demo / Trải nghiệm nhanh
+List<TransactionItem> buildDemoTransactions() {
   final now = DateTime.now();
   final list = [
+    // 1. Thu nhập (Income)
     TransactionItem(
-      id: 'tx_init_1',
+      id: 'demo_tx_1',
       categoryId: 'salary',
       categoryName: 'Tiền lương',
-      amount: 8500000,
+      amount: 15000000,
       type: TransactionType.income,
-      date: DateTime(now.year, now.month, now.day > 5 ? 5 : 1, 9, 0),
+      date: DateTime(now.year, now.month, 1, 9, 0),
       note: 'Lương chuyển khoản tháng này',
     ),
     TransactionItem(
-      id: 'tx_init_2',
-      categoryId: 'food',
-      categoryName: 'Ăn uống',
-      amount: 120000,
-      type: TransactionType.expense,
-      date: DateTime(now.year, now.month, now.day, 12, 45),
-      note: 'Ăn trưa cùng đồng nghiệp',
+      id: 'demo_tx_2',
+      categoryId: 'bonus',
+      categoryName: 'Tiền thưởng',
+      amount: 2500000,
+      type: TransactionType.income,
+      date: DateTime(now.year, now.month, 10, 14, 30),
+      note: 'Thưởng hoàn thành xuất sắc dự án',
     ),
     TransactionItem(
-      id: 'tx_init_3',
-      categoryId: 'food',
-      categoryName: 'Ăn uống',
-      amount: 120000,
-      type: TransactionType.expense,
-      date: DateTime(now.year, now.month, now.day, 12, 30),
-      note: 'Cà phê & ăn nhẹ',
+      id: 'demo_tx_3',
+      categoryId: 'side_income',
+      categoryName: 'Thu nhập phụ',
+      amount: 1200000,
+      type: TransactionType.income,
+      date: DateTime(now.year, now.month, 15, 18, 0),
+      note: 'Freelance thiết kế ứng dụng',
     ),
+
+    // 2. Chi tiêu (Expenses)
     TransactionItem(
-      id: 'tx_init_4',
-      categoryId: 'social',
-      categoryName: 'Phí giao lưu',
-      amount: 250000,
-      type: TransactionType.expense,
-      date: DateTime(now.year, now.month, now.day, 19, 30),
-      note: 'Cafe & gặp gỡ bạn bè',
-    ),
-    TransactionItem(
-      id: 'tx_init_5',
+      id: 'demo_tx_4',
       categoryId: 'housing',
       categoryName: 'Tiền nhà',
-      amount: 2500000,
+      amount: 3500000,
       type: TransactionType.expense,
-      date: DateTime(now.year, now.month, now.day > 3 ? 3 : 1, 10, 15),
-      note: 'Tiền phòng tháng này',
+      date: DateTime(now.year, now.month, 2, 10, 0),
+      note: 'Tiền thuê phòng chung cư tháng này',
     ),
     TransactionItem(
-      id: 'tx_init_6',
-      categoryId: 'daily',
-      categoryName: 'Chi tiêu hàng ngày',
-      amount: 160000,
+      id: 'demo_tx_5',
+      categoryId: 'utilities',
+      categoryName: 'Tiền điện, nước',
+      amount: 680000,
       type: TransactionType.expense,
-      date: now.subtract(const Duration(days: 1)),
-      note: 'Mua đồ dùng sinh hoạt',
+      date: DateTime(now.year, now.month, 5, 15, 20),
+      note: 'Tiền điện, nước & Wifi 4G',
     ),
     TransactionItem(
-      id: 'tx_init_7',
+      id: 'demo_tx_6',
+      categoryId: 'food',
+      categoryName: 'Ăn uống',
+      amount: 45000,
+      type: TransactionType.expense,
+      date: DateTime(now.year, now.month, now.day, 12, 15),
+      note: 'Phở bò tái lăn & trà đá',
+    ),
+    TransactionItem(
+      id: 'demo_tx_7',
+      categoryId: 'food',
+      categoryName: 'Ăn uống',
+      amount: 35000,
+      type: TransactionType.expense,
+      date: DateTime(now.year, now.month, now.day, 8, 30),
+      note: 'Cà phê muối sáng',
+    ),
+    TransactionItem(
+      id: 'demo_tx_8',
       categoryId: 'transport',
       categoryName: 'Đi lại',
-      amount: 30000,
+      amount: 80000,
       type: TransactionType.expense,
-      date: now.subtract(const Duration(days: 2)),
-      note: 'Gửi xe & đi lại',
+      date: DateTime(now.year, now.month, now.day > 1 ? now.day - 1 : 1, 17, 45),
+      note: 'Đổ xăng xe máy',
+    ),
+    TransactionItem(
+      id: 'demo_tx_9',
+      categoryId: 'social',
+      categoryName: 'Phí giao lưu',
+      amount: 320000,
+      type: TransactionType.expense,
+      date: DateTime(now.year, now.month, now.day > 2 ? now.day - 2 : 1, 19, 30),
+      note: 'Tiệc nướng BBQ cuối tuần cùng bạn bè',
+    ),
+    TransactionItem(
+      id: 'demo_tx_10',
+      categoryId: 'daily',
+      categoryName: 'Chi tiêu hàng ngày',
+      amount: 245000,
+      type: TransactionType.expense,
+      date: DateTime(now.year, now.month, now.day > 3 ? now.day - 3 : 1, 11, 0),
+      note: 'Mua đồ dùng sinh hoạt siêu thị WinMart',
+    ),
+    TransactionItem(
+      id: 'demo_tx_11',
+      categoryId: 'clothes',
+      categoryName: 'Quần áo',
+      amount: 550000,
+      type: TransactionType.expense,
+      date: DateTime(now.year, now.month, now.day > 4 ? now.day - 4 : 1, 16, 20),
+      note: 'Mua áo sơ mi công sở mới',
+    ),
+    TransactionItem(
+      id: 'demo_tx_12',
+      categoryId: 'education',
+      categoryName: 'Giáo dục',
+      amount: 499000,
+      type: TransactionType.expense,
+      date: DateTime(now.year, now.month, now.day > 5 ? now.day - 5 : 1, 20, 0),
+      note: 'Mua khóa học Flutter & Dart trên Udemy',
     ),
   ];
   list.sort((a, b) => b.date.compareTo(a.date));
   return list;
 }
+
+List<SavingsGoal> buildDemoSavingsGoals() {
+  return [
+    SavingsGoal(
+      id: 'demo_sav_1',
+      name: 'Quỹ Khẩn Cấp (3-6 tháng)',
+      targetAmount: 30000000,
+      currentAmount: 12500000,
+      icon: 'shield',
+      note: 'Tiền mặt an toàn đề phòng rủi ro bất ngờ',
+    ),
+    SavingsGoal(
+      id: 'demo_sav_2',
+      name: 'Du lịch Đà Lạt cuối năm',
+      targetAmount: 8000000,
+      currentAmount: 5200000,
+      icon: 'flight',
+      note: 'Tích lũy vé máy bay & khách sạn',
+    ),
+    SavingsGoal(
+      id: 'demo_sav_3',
+      name: 'Đổi Laptop Macbook M3',
+      targetAmount: 28000000,
+      currentAmount: 9800000,
+      icon: 'laptop',
+      note: 'Quỹ nâng cấp thiết bị phục vụ công việc',
+    ),
+  ];
+}
+
+Map<String, double> buildDemoBudgets() {
+  final now = DateTime.now();
+  final m = now.month.toString().padLeft(2, '0');
+  final prefix = '${now.year}-$m';
+
+  return {
+    '$prefix:total': 12000000,
+    '$prefix:food': 3500000,
+    '$prefix:housing': 3500000,
+    '$prefix:transport': 1200000,
+    '$prefix:social': 1500000,
+    '$prefix:clothes': 1000000,
+    '$prefix:utilities': 800000,
+  };
+}
+
+// Giữ lại các hàm cũ tương thích
+List<TransactionItem> buildInitialTransactions() => buildDemoTransactions();
+final List<SavingsGoal> initialSavingsGoals = buildDemoSavingsGoals();
