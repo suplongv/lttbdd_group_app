@@ -339,28 +339,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
-                          child: Row(
+                          child: const Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Container(
-                                width: 22,
-                                height: 22,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: const Color(0xFF4285F4), width: 1.8),
-                                ),
-                                child: const Text(
-                                  'G',
-                                  style: TextStyle(
-                                    color: Color(0xFF4285F4),
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              const Text(
+                              _GoogleGLogo(size: 22),
+                              SizedBox(width: 10),
+                              Text(
                                 'Đăng nhập bằng Google',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w600,
@@ -453,4 +437,84 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
+}
+
+class _GoogleGLogo extends StatelessWidget {
+  final double size;
+  const _GoogleGLogo({this.size = 20});
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size(size, size),
+      painter: _GoogleGLogoPainter(),
+    );
+  }
+}
+
+class _GoogleGLogoPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double scale = size.width / 24.0;
+    canvas.save();
+    canvas.scale(scale, scale);
+
+    // 1. Đỏ (Cung trên)
+    final Paint redPaint = Paint()..color = const Color(0xFFEA4335);
+    final Path redPath = Path()
+      ..moveTo(12.0, 5.0)
+      ..cubicTo(14.86, 5.0, 17.15, 6.04, 18.81, 7.55)
+      ..lineTo(22.18, 4.18)
+      ..cubicTo(19.5, 1.68, 16.07, 0.0, 12.0, 0.0)
+      ..cubicTo(7.33, 0.0, 3.27, 2.68, 1.25, 6.6)
+      ..lineTo(5.17, 9.64)
+      ..cubicTo(6.12, 6.94, 8.81, 5.0, 12.0, 5.0)
+      ..close();
+    canvas.drawPath(redPath, redPaint);
+
+    // 2. Xanh dương (Thanh ngang và cung bên phải)
+    final Paint bluePaint = Paint()..color = const Color(0xFF4285F4);
+    final Path bluePath = Path()
+      ..moveTo(23.49, 12.27)
+      ..cubicTo(23.49, 11.48, 23.41, 10.73, 23.3, 10.0)
+      ..lineTo(12.0, 10.0)
+      ..lineTo(12.0, 14.51)
+      ..lineTo(18.47, 14.51)
+      ..cubicTo(18.18, 15.99, 17.31, 17.24, 16.0, 18.12)
+      ..lineTo(19.83, 21.09)
+      ..cubicTo(22.07, 19.02, 23.49, 15.92, 23.49, 12.27)
+      ..close();
+    canvas.drawPath(bluePath, bluePaint);
+
+    // 3. Xanh lá (Cung dưới)
+    final Paint greenPaint = Paint()..color = const Color(0xFF34A853);
+    final Path greenPath = Path()
+      ..moveTo(12.0, 24.0)
+      ..cubicTo(15.89, 24.0, 19.16, 22.71, 21.48, 20.58)
+      ..lineTo(17.65, 17.61)
+      ..cubicTo(16.27, 18.54, 14.34, 19.0, 12.0, 19.0)
+      ..cubicTo(8.81, 19.0, 6.12, 17.06, 5.16, 14.36)
+      ..lineTo(1.24, 17.41)
+      ..cubicTo(3.25, 21.32, 7.31, 24.0, 12.0, 24.0)
+      ..close();
+    canvas.drawPath(greenPath, greenPaint);
+
+    // 4. Vàng (Cung bên trái)
+    final Paint yellowPaint = Paint()..color = const Color(0xFFFBBC05);
+    final Path yellowPath = Path()
+      ..moveTo(5.16, 14.36)
+      ..cubicTo(4.91, 13.62, 4.77, 12.83, 4.77, 12.0)
+      ..cubicTo(4.77, 11.17, 4.91, 10.38, 5.16, 9.64)
+      ..lineTo(1.25, 6.6)
+      ..cubicTo(0.45, 8.21, 0.0, 10.05, 0.0, 12.0)
+      ..cubicTo(0.0, 13.95, 0.45, 15.79, 1.24, 17.41)
+      ..lineTo(5.16, 14.36)
+      ..close();
+    canvas.drawPath(yellowPath, yellowPaint);
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

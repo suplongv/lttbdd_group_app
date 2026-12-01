@@ -275,6 +275,30 @@ class ExpenseProvider extends ChangeNotifier {
   List<SavingsGoal> get savingsGoals => _currentStore.savingsGoals;
   List<ExpenseCategory> get categories => _categories;
 
+  List<ExpenseCategory> get expenseCategories =>
+      _categories.where((c) => c.type == TransactionType.expense).toList();
+
+  List<ExpenseCategory> get incomeCategories =>
+      _categories.where((c) => c.type == TransactionType.income).toList();
+
+  void addCustomCategory(ExpenseCategory category) {
+    _categories.add(category);
+    notifyListeners();
+  }
+
+  ExpenseCategory findCategory(String categoryId, {TransactionType? fallbackType}) {
+    for (final c in _categories) {
+      if (c.id == categoryId) return c;
+    }
+    return ExpenseCategory(
+      id: categoryId,
+      name: fallbackType == TransactionType.income ? 'Thu nhập' : 'Chi tiêu',
+      iconName: 'other',
+      color: const Color(0xFF5C635E),
+      type: fallbackType ?? TransactionType.expense,
+    );
+  }
+
   double get totalIncome => transactions
       .where((t) => t.type == TransactionType.income)
       .fold(0.0, (sum, t) => sum + t.amount);

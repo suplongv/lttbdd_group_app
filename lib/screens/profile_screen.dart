@@ -8,6 +8,7 @@ import '../providers/reminder_provider.dart';
 import '../services/export_service.dart';
 import '../utils/formatters.dart';
 import 'privacy_policy_screen.dart';
+import 'settings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -666,6 +667,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 child: Column(
                   children: [
+                    ListTile(
+                      leading: const Icon(Icons.tune_rounded, color: Color(0xFF223B20)),
+                      title: const Text('Cài đặt cơ bản & Giao diện'),
+                      subtitle: const Text('Bật/Tắt Dark Mode, Thêm danh mục 60 màu/34 icon'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                        );
+                      },
+                    ),
+                    const Divider(height: 1),
                     SwitchListTile(
                       secondary: const Icon(Icons.notifications_active_outlined, color: Color(0xFF223B20)),
                       title: const Text('Nhắc nhở ghi chi tiêu hằng ngày'),

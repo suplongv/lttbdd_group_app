@@ -5,6 +5,7 @@ import '../providers/expense_provider.dart';
 import '../providers/reminder_provider.dart';
 import '../utils/formatters.dart';
 import 'add_entry_screen.dart';
+import 'voice_entry_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -14,6 +15,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  bool _hideBalance = false;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   String _selectedTypeOrCategoryFilter =
@@ -196,6 +198,16 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           IconButton(
+            icon: const Icon(Icons.mic_none_rounded, color: Color(0xFF223B20)),
+            tooltip: 'Ghi âm giọng nói',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const VoiceEntryScreen()),
+              );
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.account_balance_wallet_outlined,
                 color: Color(0xFF223B20)),
             tooltip: 'Nhập thu nhập đầu tháng',
@@ -339,6 +351,15 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                         ),
+                        IconButton(
+                          icon: Icon(
+                            _hideBalance ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                            color: const Color(0xFFD6E6B8),
+                            size: 20,
+                          ),
+                          tooltip: _hideBalance ? 'Hiện số dư' : 'Ẩn số dư',
+                          onPressed: () => setState(() => _hideBalance = !_hideBalance),
+                        ),
                         InkWell(
                           onTap: () =>
                               _showMonthlyIncomeDialog(context, provider),
@@ -372,7 +393,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      formatVND(currentSummary.monthlyNet),
+                      _hideBalance ? '•••••••• ₫' : formatVND(currentSummary.monthlyNet),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 28,

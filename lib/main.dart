@@ -6,9 +6,11 @@ import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
 import 'providers/expense_provider.dart';
 import 'providers/reminder_provider.dart';
+import 'providers/theme_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_navigation_screen.dart';
 import 'services/telemetry_service.dart';
+import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,6 +41,7 @@ class ExpensePlannerApp extends StatelessWidget {
 
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => ReminderProvider()..loadSettings()),
         ChangeNotifierProxyProvider<AuthProvider, ExpenseProvider>(
@@ -50,36 +53,27 @@ class ExpensePlannerApp extends StatelessWidget {
           },
         ),
       ],
-      child: MaterialApp(
-        title: 'Sổ Chi Tiêu & Quỹ Tiết Kiệm Thông Minh',
-        debugShowCheckedModeBanner: false,
-        navigatorObservers: [
-          if (analyticsObserver != null) analyticsObserver,
-        ],
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF223B20),
-            primary: const Color(0xFF223B20),
-            secondary: const Color(0xFFD6E6B8),
-            surface: Colors.white,
-          ),
-          scaffoldBackgroundColor: const Color(0xFFF8FAF7),
-          appBarTheme: const AppBarTheme(
-            backgroundColor: Colors.white,
-            foregroundColor: Color(0xFF223B20),
-            elevation: 0,
-            centerTitle: false,
-          ),
-        ),
-        home: Consumer<AuthProvider>(
-          builder: (context, auth, _) {
-            if (auth.isAuthenticated) {
-              return const MainNavigationScreen();
-            }
-            return const LoginScreen();
-          },
-        ),
+      child: Consumer<ThemeProvider>(
+        builder: (context, themeProvider, _) {
+          return MaterialApp(
+            title: 'Sổ Chi Tiêu & Quỹ Tiết Kiệm Thông Minh',
+            debugShowCheckedModeBanner: false,
+            navigatorObservers: [
+              if (analyticsObserver != null) analyticsObserver,
+            ],
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: themeProvider.themeMode,
+            home: Consumer<AuthProvider>(
+              builder: (context, auth, _) {
+                if (auth.isAuthenticated) {
+                  return const MainNavigationScreen();
+                }
+                return const LoginScreen();
+              },
+            ),
+          );
+        },
       ),
     );
   }

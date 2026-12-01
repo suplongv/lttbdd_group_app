@@ -135,14 +135,18 @@ class ExpenseCategory {
   final String iconName;
   final Color color;
   final String description;
+  final TransactionType type;
 
   ExpenseCategory({
     required this.id,
     required this.name,
     required this.iconName,
     required this.color,
-    required this.description,
+    this.description = '',
+    this.type = TransactionType.expense,
   });
+
+  Color get bgColor => color.withValues(alpha: 0.16);
 }
 
 class PresetItem {
