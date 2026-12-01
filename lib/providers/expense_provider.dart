@@ -83,6 +83,21 @@ class ExpenseProvider extends ChangeNotifier {
   bool get isSyncing => _isSyncing;
   String? get syncError => _syncError;
 
+  bool get hasRecordedToday {
+    final now = DateTime.now();
+    return transactions.any(
+      (t) =>
+          t.date.year == now.year &&
+          t.date.month == now.month &&
+          t.date.day == now.day,
+    );
+  }
+
+  void clearSyncError() {
+    _syncError = null;
+    notifyListeners();
+  }
+
   /// Đồng bộ dữ liệu theo `AppUser` (ưu tiên dùng từ `ChangeNotifierProxyProvider`)
   void setCurrentAppUser(AppUser? user) {
     setCurrentUser(user?.uid, appUser: user);
@@ -634,23 +649,25 @@ class ExpenseProvider extends ChangeNotifier {
     }
   }
 
-  void withdrawFromSavings(String goalId, double amount) {
-    if (amount <= 0) return;
+  double withdrawFromSavings(String goalId, double amount) {
+    if (amount <= 0) return 0.0;
     final index = savingsGoals.indexWhere((g) => g.id == goalId);
-    if (index != -1) {
-      final goal = savingsGoals[index];
-      final actualWithdrawn =
-          amount > goal.currentAmount ? goal.currentAmount : amount;
-      if (actualWithdrawn <= 0) return;
-      savingsGoals[index] = goal.copyWith(
-        currentAmount: goal.currentAmount - actualWithdrawn,
-      );
-      addIncome(
-        amount: actualWithdrawn,
-        note: 'Rút từ ${goal.name}',
-        savingsGoalId: goal.id,
-      );
-    }
+    if (index == -1) return 0.0;
+
+    final goal = savingsGoals[index];
+    final actualWithdrawn =
+        amount > goal.currentAmount ? goal.currentAmount : amount;
+    if (actualWithdrawn <= 0) return 0.0;
+
+    savingsGoals[index] = goal.copyWith(
+      currentAmount: goal.currentAmount - actualWithdrawn,
+    );
+    addIncome(
+      amount: actualWithdrawn,
+      note: 'Rút từ ${goal.name}',
+      savingsGoalId: goal.id,
+    );
+    return actualWithdrawn;
   }
 
   void addSavingsGoal({

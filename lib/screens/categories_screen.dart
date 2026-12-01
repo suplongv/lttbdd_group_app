@@ -45,7 +45,7 @@ class CategoriesScreen extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
-                  value: selectedCatId,
+                  initialValue: selectedCatId,
                   decoration: const InputDecoration(labelText: 'Danh mục', border: OutlineInputBorder()),
                   items: provider.categories.map((c) {
                     return DropdownMenuItem(value: c.id, child: Text(c.name));
@@ -155,7 +155,7 @@ class CategoriesScreen extends StatelessWidget {
                 border: Border.all(color: Colors.grey.shade200),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.02),
+                    color: Colors.black.withValues(alpha: 0.02),
                     blurRadius: 4,
                     offset: const Offset(0, 2),
                   ),
@@ -167,7 +167,7 @@ class CategoriesScreen extends StatelessWidget {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: cat.color.withOpacity(0.15),
+                      color: cat.color.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(

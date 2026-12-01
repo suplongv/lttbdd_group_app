@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../utils/formatters.dart';
-import '../providers/expense_provider.dart';
-import '../providers/auth_provider.dart';
 import '../models/models.dart';
+import '../providers/auth_provider.dart';
+import '../providers/expense_provider.dart';
+import '../providers/reminder_provider.dart';
+import '../services/export_service.dart';
+import '../utils/formatters.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -76,14 +78,23 @@ class ProfileScreen extends StatelessWidget {
             onPressed: () {
               final amt = double.tryParse(controller.text.trim().replaceAll(',', '').replaceAll('.', ''));
               if (amt != null && amt > 0) {
-                provider.withdrawFromSavings(goal.id, amt);
+                final withdrawn = provider.withdrawFromSavings(goal.id, amt);
                 Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Đã rút ${formatVND(amt)} từ ${goal.name}'),
-                    backgroundColor: const Color(0xFF223B20),
-                  ),
-                );
+                if (withdrawn <= 0) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Quỹ "${goal.name}" hiện chưa có số dư để rút.'),
+                      backgroundColor: Colors.redAccent,
+                    ),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Đã rút ${formatVND(withdrawn)} từ ${goal.name}'),
+                      backgroundColor: const Color(0xFF223B20),
+                    ),
+                  );
+                }
               }
             },
             child: const Text('Rút tiền'),
@@ -247,10 +258,67 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _pickReminderTime(BuildContext context, ReminderProvider reminderProvider) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: reminderProvider.reminderTime,
+    );
+    if (picked != null) {
+      await reminderProvider.setReminderTime(picked);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Đã đặt giờ nhắc chi tiêu: ${reminderProvider.formattedTime}'),
+            backgroundColor: const Color(0xFF223B20),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _exportReport(
+    BuildContext context,
+    ExpenseProvider provider,
+    String format,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      String? savedPath;
+      if (format == 'csv') {
+        savedPath = await ExportService().exportCsv(provider.transactions);
+      } else {
+        savedPath = await ExportService().exportPdf(
+          transactions: provider.transactions,
+          savingsGoals: provider.savingsGoals,
+          totalIncome: provider.totalIncome,
+          totalExpense: provider.totalExpense,
+        );
+      }
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            savedPath != null
+                ? 'Đã xuất file ${format.toUpperCase()}: $savedPath'
+                : 'Đã tạo dữ liệu báo cáo ${format.toUpperCase()}.',
+          ),
+          backgroundColor: const Color(0xFF223B20),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Xuất báo cáo thất bại: $e'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ExpenseProvider>();
     final authProvider = context.watch<AuthProvider>();
+    final reminderProvider = context.watch<ReminderProvider>();
     final user = authProvider.user;
     final savingsGoals = provider.savingsGoals;
 
@@ -293,7 +361,11 @@ class ProfileScreen extends StatelessWidget {
                       children: [
                         Text(
                           user?.displayName ?? 'Quản Lý Tài Chính Cá Nhân',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF223B20)),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            color: Color(0xFF223B20),
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -391,7 +463,11 @@ class ProfileScreen extends StatelessWidget {
                         children: [
                           Text(
                             'Hiện có: ${formatVND(goal.currentAmount)}',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF223B20)),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF223B20),
+                            ),
                           ),
                           Text(
                             'Mục tiêu: ${formatVND(goal.targetAmount)}',
@@ -449,32 +525,70 @@ class ProfileScreen extends StatelessWidget {
                   border: Border.all(color: Colors.grey.shade200),
                 ),
                 child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.refresh_rounded, color: Colors.redAccent),
-                    title: const Text('Đặt lại dữ liệu ban đầu', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Xóa toàn bộ giao dịch và đưa các quỹ về 0'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => _confirmResetData(context, provider),
-                  ),
-                  const Divider(height: 1),
-                  const ListTile(
-                    leading: Icon(Icons.info_outline_rounded, color: Color(0xFF223B20)),
-                    title: Text('Phiên bản ứng dụng'),
-                    subtitle: Text('v1.0.0 (Flutter Dart thuần túy)'),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.logout_rounded, color: Colors.redAccent),
-                    title: const Text('Đăng xuất tài khoản', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600)),
-                    subtitle: Text('Đang đăng nhập: ${user?.email ?? ""}'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => _confirmLogout(context, authProvider),
-                  ),
-                ],
+                  children: [
+                    SwitchListTile(
+                      secondary: const Icon(Icons.notifications_active_outlined, color: Color(0xFF223B20)),
+                      title: const Text('Nhắc nhở ghi chi tiêu hằng ngày'),
+                      subtitle: Text('Khung giờ nhắc: ${reminderProvider.formattedTime} (Chạm để đổi giờ)'),
+                      activeThumbColor: const Color(0xFF223B20),
+                      value: reminderProvider.isEnabled,
+                      onChanged: (val) => reminderProvider.setEnabled(val),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.access_time_rounded, color: Color(0xFF223B20)),
+                      title: const Text('Chọn giờ nhắc nhở'),
+                      subtitle: Text('Hiện tại: ${reminderProvider.formattedTime}'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _pickReminderTime(context, reminderProvider),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.table_chart_outlined, color: Color(0xFF223B20)),
+                      title: const Text('Xuất báo cáo CSV (Excel)'),
+                      subtitle: const Text('Lưu toàn bộ giao dịch dạng bảng tính'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _exportReport(context, provider, 'csv'),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.picture_as_pdf_outlined, color: Color(0xFF223B20)),
+                      title: const Text('Xuất báo cáo PDF'),
+                      subtitle: const Text('Tạo bản tổng kết thu chi & quỹ tiết kiệm'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _exportReport(context, provider, 'pdf'),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.refresh_rounded, color: Colors.redAccent),
+                      title: const Text(
+                        'Đặt lại dữ liệu ban đầu',
+                        style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: const Text('Xóa toàn bộ giao dịch và đưa các quỹ về 0'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _confirmResetData(context, provider),
+                    ),
+                    const Divider(height: 1),
+                    const ListTile(
+                      leading: Icon(Icons.info_outline_rounded, color: Color(0xFF223B20)),
+                      title: Text('Phiên bản ứng dụng'),
+                      subtitle: Text('v1.1.0 (Cloud Firestore & Offline Sync)'),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.logout_rounded, color: Colors.redAccent),
+                      title: const Text(
+                        'Đăng xuất tài khoản',
+                        style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text('Đang đăng nhập: ${user?.email ?? ""}'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _confirmLogout(context, authProvider),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
             const SizedBox(height: 40),
           ],
         ),

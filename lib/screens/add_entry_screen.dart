@@ -245,7 +245,8 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
             if (!_isIncome) ...[
               const SizedBox(height: 14),
               DropdownButtonFormField<String>(
-                value: _selectedCategoryId,
+                key: ValueKey('cat_$_selectedCategoryId'),
+                initialValue: _selectedCategoryId,
                 decoration: InputDecoration(
                   labelText: 'Danh mục chi tiêu',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -263,7 +264,8 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
               if (_selectedCategoryId == 'savings' && savingsGoals.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
-                  value: savingsGoals.any((g) => g.id == _selectedSavingsGoalId)
+                  key: ValueKey('goal_$_selectedSavingsGoalId'),
+                  initialValue: savingsGoals.any((g) => g.id == _selectedSavingsGoalId)
                       ? _selectedSavingsGoalId
                       : savingsGoals.first.id,
                   decoration: InputDecoration(

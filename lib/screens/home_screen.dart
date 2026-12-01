@@ -1,12 +1,67 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../utils/formatters.dart';
-import '../providers/expense_provider.dart';
 import '../models/models.dart';
+import '../providers/expense_provider.dart';
+import '../providers/reminder_provider.dart';
+import '../utils/formatters.dart';
 import 'add_entry_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  String _selectedTypeOrCategoryFilter = 'all'; // 'all', 'income', or category.id
+  DateTime? _selectedMonth; // null = tất cả các tháng
+  bool _reminderDismissed = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _shiftMonth(int deltaMonths) {
+    final base = _selectedMonth ?? DateTime(DateTime.now().year, DateTime.now().month);
+    setState(() {
+      _selectedMonth = DateTime(base.year, base.month + deltaMonths);
+    });
+  }
+
+  List<TransactionItem> _applyFilters(List<TransactionItem> all) {
+    final query = _searchQuery.trim().toLowerCase();
+    return all.where((tx) {
+      if (_selectedMonth != null) {
+        if (tx.date.year != _selectedMonth!.year ||
+            tx.date.month != _selectedMonth!.month) {
+          return false;
+        }
+      }
+
+      if (_selectedTypeOrCategoryFilter == 'income') {
+        if (tx.type != TransactionType.income) return false;
+      } else if (_selectedTypeOrCategoryFilter != 'all') {
+        if (tx.type != TransactionType.expense ||
+            tx.categoryId != _selectedTypeOrCategoryFilter) {
+          return false;
+        }
+      }
+
+      if (query.isNotEmpty) {
+        final noteMatch = tx.note.toLowerCase().contains(query);
+        final catMatch = tx.categoryName.toLowerCase().contains(query);
+        final subMatch = (tx.subcategory ?? '').toLowerCase().contains(query);
+        if (!noteMatch && !catMatch && !subMatch) return false;
+      }
+
+      return true;
+    }).toList();
+  }
 
   void _showDepositDialog(BuildContext context, ExpenseProvider provider) {
     final controller = TextEditingController();
@@ -43,13 +98,17 @@ class HomeScreen extends StatelessWidget {
               foregroundColor: Colors.white,
             ),
             onPressed: () {
-              final amt = double.tryParse(controller.text.trim().replaceAll(',', '').replaceAll('.', ''));
+              final amt = double.tryParse(
+                controller.text.trim().replaceAll(',', '').replaceAll('.', ''),
+              );
               if (amt != null && amt > 0) {
                 provider.depositToSavings(provider.emergencyFund.id, amt);
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Đã nạp ${formatVND(amt)} vào ${provider.emergencyFund.name}'),
+                    content: Text(
+                      'Đã nạp ${formatVND(amt)} vào ${provider.emergencyFund.name}',
+                    ),
                     backgroundColor: const Color(0xFF223B20),
                   ),
                 );
@@ -65,9 +124,14 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ExpenseProvider>();
+    final reminderProvider = context.watch<ReminderProvider>();
     final emergencyFund = provider.emergencyFund;
-    final transactions = provider.transactions;
+    final allTransactions = provider.transactions;
+    final filteredTransactions = _applyFilters(allTransactions);
     final quickPresets = provider.presets.take(6).toList();
+    final hasActiveFilter = _searchQuery.trim().isNotEmpty ||
+        _selectedTypeOrCategoryFilter != 'all' ||
+        _selectedMonth != null;
 
     return Scaffold(
       appBar: AppBar(
@@ -76,7 +140,11 @@ class HomeScreen extends StatelessWidget {
           children: [
             const Text(
               'Sổ Chi Tiêu Thông Minh',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Color(0xFF223B20)),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+                color: Color(0xFF223B20),
+              ),
             ),
             Text(
               formatHeaderDate(DateTime.now()),
@@ -85,6 +153,17 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
         actions: [
+          if (provider.isSyncing)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8),
+              child: Center(
+                child: SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            ),
           IconButton(
             icon: const Icon(Icons.add_circle_outline, color: Color(0xFF223B20)),
             tooltip: 'Thêm thu nhập',
@@ -100,13 +179,100 @@ class HomeScreen extends StatelessWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async {},
+        onRefresh: () => provider.refreshFromCloud(),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Sync error banner if Firestore sync failed
+              if (provider.syncError != null) ...[
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.red.shade200),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.cloud_off_rounded, color: Colors.red.shade700, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          provider.syncError!,
+                          style: TextStyle(fontSize: 12, color: Colors.red.shade900),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => provider.refreshFromCloud(),
+                        child: const Text('Thử lại'),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, size: 16),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        onPressed: () => provider.clearSyncError(),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
+              // Daily reminder banner if enabled & not recorded today
+              if (reminderProvider.isEnabled &&
+                  !provider.hasRecordedToday &&
+                  !_reminderDismissed) ...[
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0F4EC),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFD6E6B8)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.notifications_active_rounded,
+                        color: Color(0xFF223B20),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Nhắc nhở (${reminderProvider.formattedTime}): Hôm nay bạn chưa ghi khoản chi nào.',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF223B20),
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (ctx) => const AddEntryScreen(),
+                          );
+                        },
+                        child: const Text('Ghi ngay'),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, size: 16, color: Color(0xFF223B20)),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        onPressed: () => setState(() => _reminderDismissed = true),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
               // 1. Balance Summary Card
               Container(
                 width: double.infinity,
@@ -120,7 +286,7 @@ class HomeScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF223B20).withOpacity(0.25),
+                      color: const Color(0xFF223B20).withValues(alpha: 0.25),
                       blurRadius: 12,
                       offset: const Offset(0, 6),
                     ),
@@ -134,12 +300,16 @@ class HomeScreen extends StatelessWidget {
                       children: [
                         const Text(
                           'Tổng số dư hiện có',
-                          style: TextStyle(color: Color(0xFFD6E6B8), fontSize: 13, fontWeight: FontWeight.w500),
+                          style: TextStyle(
+                            color: Color(0xFFD6E6B8),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.15),
+                            color: Colors.white.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: const Row(
@@ -170,7 +340,7 @@ class HomeScreen extends StatelessWidget {
                           child: Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.1),
+                              color: Colors.white.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Column(
@@ -186,7 +356,11 @@ class HomeScreen extends StatelessWidget {
                                 const SizedBox(height: 4),
                                 Text(
                                   formatVND(provider.totalIncome),
-                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                  ),
                                 ),
                               ],
                             ),
@@ -197,7 +371,7 @@ class HomeScreen extends StatelessWidget {
                           child: Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.1),
+                              color: Colors.white.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Column(
@@ -213,7 +387,11 @@ class HomeScreen extends StatelessWidget {
                                 const SizedBox(height: 4),
                                 Text(
                                   formatVND(provider.totalExpense),
-                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                  ),
                                 ),
                               ],
                             ),
@@ -237,7 +415,7 @@ class HomeScreen extends StatelessWidget {
                   border: Border.all(color: Colors.grey.shade200),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.03),
+                      color: Colors.black.withValues(alpha: 0.03),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -251,7 +429,7 @@ class HomeScreen extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF223B20).withOpacity(0.1),
+                            color: const Color(0xFF223B20).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Icon(Icons.savings_rounded, color: Color(0xFF223B20), size: 20),
@@ -263,7 +441,11 @@ class HomeScreen extends StatelessWidget {
                             children: [
                               Text(
                                 emergencyFund.name,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF223B20)),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: Color(0xFF223B20),
+                                ),
                               ),
                               Text(
                                 'Mục tiêu: ${formatVND(emergencyFund.targetAmount)}',
@@ -299,11 +481,19 @@ class HomeScreen extends StatelessWidget {
                       children: [
                         Text(
                           'Đã có: ${formatVND(emergencyFund.currentAmount)}',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF223B20)),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF223B20),
+                          ),
                         ),
                         Text(
                           '${emergencyFund.progressPercentage.toStringAsFixed(1)}%',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey.shade700),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey.shade700,
+                          ),
                         ),
                       ],
                     ),
@@ -319,7 +509,11 @@ class HomeScreen extends StatelessWidget {
                 children: [
                   const Text(
                     'Ghi nhanh chi tiêu',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF223B20)),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF223B20),
+                    ),
                   ),
                   Text(
                     '1-chạm ghi ngay',
@@ -357,7 +551,7 @@ class HomeScreen extends StatelessWidget {
                           border: Border.all(color: Colors.grey.shade200),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.02),
+                              color: Colors.black.withValues(alpha: 0.02),
                               blurRadius: 4,
                               offset: const Offset(0, 2),
                             ),
@@ -401,22 +595,176 @@ class HomeScreen extends StatelessWidget {
 
               const SizedBox(height: 24),
 
-              // 4. Recent Transactions
+              // 4. Search & Filter Bar
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
                     'Giao dịch gần đây',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF223B20)),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF223B20),
+                    ),
                   ),
                   Text(
-                    '${transactions.length} giao dịch',
+                    hasActiveFilter
+                        ? '${filteredTransactions.length}/${allTransactions.length} giao dịch'
+                        : '${allTransactions.length} giao dịch',
                     style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _searchController,
+                onChanged: (val) => setState(() => _searchQuery = val),
+                decoration: InputDecoration(
+                  hintText: 'Tìm theo ghi chú, mục chi tiêu...',
+                  prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Color(0xFF223B20)),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        )
+                      : null,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.grey.shade200),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  ChoiceChip(
+                    label: const Text('Tất cả thời gian', style: TextStyle(fontSize: 12)),
+                    selected: _selectedMonth == null,
+                    selectedColor: const Color(0xFF223B20),
+                    labelStyle: TextStyle(
+                      color: _selectedMonth == null ? Colors.white : Colors.black87,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    onSelected: (_) => setState(() => _selectedMonth = null),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: _selectedMonth != null ? const Color(0xFF223B20) : Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: _selectedMonth != null ? const Color(0xFF223B20) : Colors.grey.shade300,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: Icon(
+                            Icons.chevron_left_rounded,
+                            size: 18,
+                            color: _selectedMonth != null ? Colors.white : Colors.black87,
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          constraints: const BoxConstraints(),
+                          onPressed: () => _shiftMonth(-1),
+                        ),
+                        InkWell(
+                          onTap: () {
+                            setState(() {
+                              _selectedMonth ??= DateTime(DateTime.now().year, DateTime.now().month);
+                            });
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                            child: Text(
+                              _selectedMonth == null
+                                  ? 'Theo tháng'
+                                  : 'Tháng ${_selectedMonth!.month.toString().padLeft(2, '0')}/${_selectedMonth!.year}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: _selectedMonth != null ? Colors.white : Colors.black87,
+                              ),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          icon: Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: _selectedMonth != null ? Colors.white : Colors.black87,
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          constraints: const BoxConstraints(),
+                          onPressed: () => _shiftMonth(1),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 36,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: const Text('Tất cả', style: TextStyle(fontSize: 12)),
+                        selected: _selectedTypeOrCategoryFilter == 'all',
+                        selectedColor: const Color(0xFF223B20),
+                        labelStyle: TextStyle(
+                          color: _selectedTypeOrCategoryFilter == 'all' ? Colors.white : Colors.black87,
+                        ),
+                        onSelected: (_) => setState(() => _selectedTypeOrCategoryFilter = 'all'),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: const Text('Thu nhập', style: TextStyle(fontSize: 12)),
+                        selected: _selectedTypeOrCategoryFilter == 'income',
+                        selectedColor: const Color(0xFF2E7D32),
+                        labelStyle: TextStyle(
+                          color: _selectedTypeOrCategoryFilter == 'income' ? Colors.white : Colors.black87,
+                        ),
+                        onSelected: (_) => setState(() => _selectedTypeOrCategoryFilter = 'income'),
+                      ),
+                    ),
+                    ...provider.categories.map((cat) {
+                      final isSelected = _selectedTypeOrCategoryFilter == cat.id;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(cat.name, style: const TextStyle(fontSize: 12)),
+                          selected: isSelected,
+                          selectedColor: const Color(0xFF223B20),
+                          labelStyle: TextStyle(
+                            color: isSelected ? Colors.white : Colors.black87,
+                          ),
+                          onSelected: (_) => setState(() => _selectedTypeOrCategoryFilter = cat.id),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
               const SizedBox(height: 12),
-              if (transactions.isEmpty)
+
+              if (filteredTransactions.isEmpty)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
@@ -427,18 +775,44 @@ class HomeScreen extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
-                      Icon(Icons.receipt_long_outlined, size: 48, color: Colors.grey.shade400),
+                      Icon(
+                        hasActiveFilter ? Icons.search_off_rounded : Icons.receipt_long_outlined,
+                        size: 48,
+                        color: Colors.grey.shade400,
+                      ),
                       const SizedBox(height: 10),
                       Text(
-                        'Chưa có giao dịch nào',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.grey.shade700),
+                        hasActiveFilter
+                            ? 'Không tìm thấy giao dịch phù hợp'
+                            : 'Chưa có giao dịch nào',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey.shade700,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Bấm nút "+" bên dưới hoặc chọn ghi nhanh để thêm chi tiêu',
+                        hasActiveFilter
+                            ? 'Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc tháng/danh mục'
+                            : 'Bấm nút "+" bên dưới hoặc chọn ghi nhanh để thêm chi tiêu',
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
                       ),
+                      if (hasActiveFilter) ...[
+                        const SizedBox(height: 10),
+                        TextButton(
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() {
+                              _searchQuery = '';
+                              _selectedTypeOrCategoryFilter = 'all';
+                              _selectedMonth = null;
+                            });
+                          },
+                          child: const Text('Xóa bộ lọc'),
+                        ),
+                      ],
                     ],
                   ),
                 )
@@ -446,10 +820,10 @@ class HomeScreen extends StatelessWidget {
                 ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  itemCount: transactions.length,
+                  itemCount: filteredTransactions.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (ctx, i) {
-                    final tx = transactions[i];
+                    final tx = filteredTransactions[i];
                     final isIncome = tx.type == TransactionType.income;
                     return Dismissible(
                       key: Key(tx.id),
@@ -495,8 +869,8 @@ class HomeScreen extends StatelessWidget {
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
                                   color: isIncome
-                                      ? const Color(0xFF85DCBA).withOpacity(0.2)
-                                      : const Color(0xFFE27D60).withOpacity(0.15),
+                                      ? const Color(0xFF85DCBA).withValues(alpha: 0.2)
+                                      : const Color(0xFFE27D60).withValues(alpha: 0.15),
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(

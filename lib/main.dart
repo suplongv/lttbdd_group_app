@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
 import 'providers/expense_provider.dart';
+import 'providers/reminder_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_navigation_screen.dart';
 
@@ -33,6 +34,7 @@ class ExpensePlannerApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => ReminderProvider()..loadSettings()),
         ChangeNotifierProxyProvider<AuthProvider, ExpenseProvider>(
           create: (_) => ExpenseProvider(),
           update: (_, auth, expenseProvider) {
