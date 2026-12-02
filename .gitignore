@@ -48,6 +48,8 @@ app.*.map.json
 .widget_preview/
 
 # Release signing secrets
+/android/key.properties
 **/android/key.properties
 **/*.jks
 **/*.keystore
+**/keystore-base64.txt

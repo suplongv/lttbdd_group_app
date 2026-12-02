@@ -58,6 +58,14 @@
           }
         },
         {
+          "client_id": "1090654358131-o2n8j4mf6ce60c5bgdc2ifius7fs5kdg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "vn.sochitieu.app",
+            "certificate_hash": "35aa0020f55d733631204bdf8ddef681352db35e"
+          }
+        },
+        {
           "client_id": "1090654358131-q16bgdq81u663f5q6h6pghk720ihg9pr.apps.googleusercontent.com",
           "client_type": 3
         }
