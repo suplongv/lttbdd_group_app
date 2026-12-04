@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../providers/expense_provider.dart';
 import '../services/export_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 
 class AnalyticsScreen extends StatefulWidget {
@@ -61,7 +62,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 ? 'Đã xuất báo cáo ${format.toUpperCase()}: $savedPath'
                 : 'Đã tạo dữ liệu báo cáo ${format.toUpperCase()}.',
           ),
-          backgroundColor: const Color(0xFF223B20),
+          backgroundColor: AppColors.getBrandGreen(context),
         ),
       );
     } catch (e) {
@@ -77,6 +78,16 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = AppColors.getBgColor(context);
+    final cardColor = AppColors.getCardColor(context);
+    final headerColor = AppColors.getHeaderColor(context);
+    final headerTitleColor = AppColors.getHeaderTitleColor(context);
+    final textP = AppColors.getTextPrimaryColor(context);
+    final textS = AppColors.getTextSecondaryColor(context);
+    final brandG = AppColors.getBrandGreen(context);
+    final borderColor = isDark ? const Color(0xFF2E3831) : Colors.grey.shade200;
+
     final provider = context.watch<ExpenseProvider>();
     final monthlySummaries = provider.monthlySummaries;
     final filteredTransactions = _selectedMonth == null
@@ -116,18 +127,22 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     );
 
     return Scaffold(
+      backgroundColor: bgColor,
       appBar: AppBar(
-        title: const Text(
+        backgroundColor: headerColor,
+        foregroundColor: headerTitleColor,
+        elevation: 0,
+        title: Text(
           'Thống Kê Chi Tiêu',
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 18,
-            color: Color(0xFF223B20),
+            color: headerTitleColor,
           ),
         ),
         actions: [
           PopupMenuButton<String>(
-            icon: const Icon(Icons.download_rounded, color: Color(0xFF223B20)),
+            icon: Icon(Icons.download_rounded, color: headerTitleColor),
             tooltip: 'Xuất báo cáo',
             onSelected: (value) => _handleExport(
               context,
@@ -138,14 +153,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               totalIncome,
               totalExpense,
             ),
-            itemBuilder: (ctx) => const [
+            itemBuilder: (ctx) => [
               PopupMenuItem(
                 value: 'csv',
                 child: Row(
                   children: [
-                    Icon(Icons.table_chart_outlined, size: 18, color: Color(0xFF223B20)),
-                    SizedBox(width: 8),
-                    Text('Xuất báo cáo CSV (Excel)'),
+                    Icon(Icons.table_chart_outlined, size: 18, color: textP),
+                    const SizedBox(width: 8),
+                    Text('Xuất báo cáo CSV (Excel)', style: TextStyle(color: textP)),
                   ],
                 ),
               ),
@@ -153,9 +168,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 value: 'pdf',
                 child: Row(
                   children: [
-                    Icon(Icons.picture_as_pdf_outlined, size: 18, color: Color(0xFF223B20)),
-                    SizedBox(width: 8),
-                    Text('Xuất báo cáo PDF'),
+                    Icon(Icons.picture_as_pdf_outlined, size: 18, color: textP),
+                    const SizedBox(width: 8),
+                    Text('Xuất báo cáo PDF', style: TextStyle(color: textP)),
                   ],
                 ),
               ),
@@ -174,9 +189,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 ChoiceChip(
                   label: const Text('Tất cả', style: TextStyle(fontSize: 12)),
                   selected: _selectedMonth == null,
-                  selectedColor: const Color(0xFF223B20),
+                  selectedColor: brandG,
                   labelStyle: TextStyle(
-                    color: _selectedMonth == null ? Colors.white : Colors.black87,
+                    color: _selectedMonth == null ? Colors.white : textP,
                     fontWeight: FontWeight.w600,
                   ),
                   onSelected: (_) => setState(() {
@@ -187,10 +202,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 const SizedBox(width: 8),
                 Container(
                   decoration: BoxDecoration(
-                    color: _selectedMonth != null ? const Color(0xFF223B20) : Colors.white,
+                    color: _selectedMonth != null ? brandG : cardColor,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: _selectedMonth != null ? const Color(0xFF223B20) : Colors.grey.shade300,
+                      color: _selectedMonth != null ? brandG : borderColor,
                     ),
                   ),
                   child: Row(
@@ -200,7 +215,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         icon: Icon(
                           Icons.chevron_left_rounded,
                           size: 18,
-                          color: _selectedMonth != null ? Colors.white : Colors.black87,
+                          color: _selectedMonth != null ? Colors.white : textP,
                         ),
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         constraints: const BoxConstraints(),
@@ -221,7 +236,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: _selectedMonth != null ? Colors.white : Colors.black87,
+                              color: _selectedMonth != null ? Colors.white : textP,
                             ),
                           ),
                         ),
@@ -230,7 +245,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         icon: Icon(
                           Icons.chevron_right_rounded,
                           size: 18,
-                          color: _selectedMonth != null ? Colors.white : Colors.black87,
+                          color: _selectedMonth != null ? Colors.white : textP,
                         ),
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         constraints: const BoxConstraints(),
@@ -249,34 +264,27 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: cardColor,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: Colors.grey.shade200),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                border: Border.all(color: borderColor),
               ),
               child: Column(
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Tỷ lệ tiết kiệm thực tế',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF223B20),
+                          color: textP,
                         ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF223B20),
+                          color: brandG,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
@@ -296,21 +304,21 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     child: LinearProgressIndicator(
                       value: (savingsRate / 100).clamp(0.0, 1.0),
                       minHeight: 10,
-                      backgroundColor: Colors.grey.shade200,
-                      valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF223B20)),
+                      backgroundColor: isDark ? const Color(0xFF28322B) : Colors.grey.shade200,
+                      valueColor: AlwaysStoppedAnimation<Color>(brandG),
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Divider(height: 1),
+                  Divider(height: 1, color: borderColor),
                   const SizedBox(height: 14),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      _buildStatColumn('Tổng thu', formatVND(totalIncome), const Color(0xFF2E7D32)),
-                      Container(width: 1, height: 32, color: Colors.grey.shade200),
-                      _buildStatColumn('Tổng chi', formatVND(totalExpense), const Color(0xFFD32F2F)),
-                      Container(width: 1, height: 32, color: Colors.grey.shade200),
-                      _buildStatColumn('Tích lũy', formatVND(balance), const Color(0xFF223B20)),
+                      _buildStatColumn('Tổng thu', formatVND(totalIncome), AppColors.getIncomeColor(context), textP, textS),
+                      Container(width: 1, height: 32, color: borderColor),
+                      _buildStatColumn('Tổng chi', formatVND(totalExpense), AppColors.getExpenseColor(context), textP, textS),
+                      Container(width: 1, height: 32, color: borderColor),
+                      _buildStatColumn('Tích lũy', formatVND(balance), textP, textP, textS),
                     ],
                   ),
                 ],
@@ -321,21 +329,21 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
             // 2. Bảng cộng dồn tích lũy qua các tháng
             if (monthlySummaries.isNotEmpty) ...[
-              const Text(
+              Text(
                 'Bảng cộng dồn tích lũy qua các tháng',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF223B20),
+                  color: textP,
                 ),
               ),
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: cardColor,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
+                  border: Border.all(color: borderColor),
                 ),
                 child: Column(
                   children: [
@@ -343,23 +351,23 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       children: [
                         Expanded(
                           flex: 2,
-                          child: Text('Tháng', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
+                          child: Text('Tháng', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textS)),
                         ),
                         Expanded(
                           flex: 3,
-                          child: Text('Thu đầu tháng', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
+                          child: Text('Thu đầu tháng', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textS)),
                         ),
                         Expanded(
                           flex: 3,
-                          child: Text('Đã chi', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
+                          child: Text('Đã chi', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textS)),
                         ),
                         Expanded(
                           flex: 3,
-                          child: Text('Cộng dồn', textAlign: TextAlign.end, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
+                          child: Text('Cộng dồn', textAlign: TextAlign.end, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textS)),
                         ),
                       ],
                     ),
-                    const Divider(height: 14),
+                    Divider(height: 14, color: borderColor),
                     ...monthlySummaries.map((m) {
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 6),
@@ -369,21 +377,21 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               flex: 2,
                               child: Text(
                                 m.monthLabel,
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textP),
                               ),
                             ),
                             Expanded(
                               flex: 3,
                               child: Text(
                                 formatVND(m.totalIncome),
-                                style: const TextStyle(fontSize: 11, color: Color(0xFF2E7D32)),
+                                style: TextStyle(fontSize: 11, color: AppColors.getIncomeColor(context)),
                               ),
                             ),
                             Expanded(
                               flex: 3,
                               child: Text(
                                 formatVND(m.totalExpense),
-                                style: const TextStyle(fontSize: 11, color: Color(0xFFD32F2F)),
+                                style: TextStyle(fontSize: 11, color: AppColors.getExpenseColor(context)),
                               ),
                             ),
                             Expanded(
@@ -391,10 +399,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               child: Text(
                                 formatVND(m.cumulativeTotal),
                                 textAlign: TextAlign.end,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF223B20),
+                                  color: textP,
                                 ),
                               ),
                             ),
@@ -410,12 +418,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
             // 3. Cashflow Bar Chart
             if (totalIncome > 0 || totalExpense > 0) ...[
-              const Text(
+              Text(
                 'Biểu đồ Thu - Chi',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF223B20),
+                  color: textP,
                 ),
               ),
               const SizedBox(height: 10),
@@ -423,9 +431,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 height: 190,
                 padding: const EdgeInsets.fromLTRB(14, 18, 14, 10),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: cardColor,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
+                  border: Border.all(color: borderColor),
                 ),
                 child: BarChart(
                   BarChartData(
@@ -449,7 +457,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               padding: const EdgeInsets.only(top: 6),
                               child: Text(
                                 labels[idx],
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: textP),
                               ),
                             );
                           },
@@ -462,7 +470,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         barRods: [
                           BarChartRodData(
                             toY: totalIncome,
-                            color: const Color(0xFF2E7D32),
+                            color: AppColors.getIncomeColor(context),
                             width: 28,
                             borderRadius: BorderRadius.circular(6),
                           ),
@@ -473,7 +481,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         barRods: [
                           BarChartRodData(
                             toY: totalExpense,
-                            color: const Color(0xFFD32F2F),
+                            color: AppColors.getExpenseColor(context),
                             width: 28,
                             borderRadius: BorderRadius.circular(6),
                           ),
@@ -484,7 +492,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         barRods: [
                           BarChartRodData(
                             toY: math.max(0, balance),
-                            color: const Color(0xFF223B20),
+                            color: brandG,
                             width: 28,
                             borderRadius: BorderRadius.circular(6),
                           ),
@@ -501,17 +509,17 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Phân bổ chi tiêu theo nhóm',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF223B20),
+                    color: textP,
                   ),
                 ),
                 Text(
                   '${sortedEntries.length} danh mục',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  style: TextStyle(fontSize: 12, color: textS),
                 ),
               ],
             ),
@@ -522,15 +530,15 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(28),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: cardColor,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
+                  border: Border.all(color: borderColor),
                 ),
                 child: Center(
                   child: Text(
                     'Chưa có dữ liệu chi tiêu để phân tích.\nHãy ghi chép các khoản chi tiêu đầu tiên.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+                    style: TextStyle(color: textS, fontSize: 13),
                   ),
                 ),
               )
@@ -540,9 +548,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 margin: const EdgeInsets.only(bottom: 14),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: cardColor,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
+                  border: Border.all(color: borderColor),
                 ),
                 child: PieChart(
                   PieChartData(
@@ -614,9 +622,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   return Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: cardColor,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.grey.shade200),
+                      border: Border.all(color: borderColor),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -631,15 +639,15 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                             Expanded(
                               child: Text(
                                 cat.name,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textP),
                               ),
                             ),
                             Text(
                               formatVND(entry.value),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
-                                color: Color(0xFF223B20),
+                                color: textP,
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -647,21 +655,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               '(${percentage.toStringAsFixed(1)}%)',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.grey.shade600,
-                                fontWeight: FontWeight.w500,
+                                color: textS,
                               ),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 8),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: percentage / 100,
-                            minHeight: 6,
-                            backgroundColor: Colors.grey.shade100,
-                            valueColor: AlwaysStoppedAnimation<Color>(cat.color),
-                          ),
                         ),
                       ],
                     ),
@@ -669,57 +666,35 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 },
               ),
             ],
-
             const SizedBox(height: 24),
-
-            // 5. Financial Advice Card
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0F4EC),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFD6E6B8)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(
-                    children: [
-                      Icon(Icons.lightbulb_rounded, color: Color(0xFF223B20), size: 20),
-                      SizedBox(width: 8),
-                      Text(
-                        'Lời khuyên tài chính thông minh',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          color: Color(0xFF223B20),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '• Nhập tổng thu nhập vào đầu mỗi tháng và ghi lại toàn bộ chi tiêu để cuối tháng nhìn rõ khoản tích lũy thực tế.\n'
-                    '• Duy trì số dư cuối tháng dương liên tục giúp quỹ tích lũy cộng dồn tăng trưởng bền vững.',
-                    style: TextStyle(fontSize: 13, color: Colors.grey.shade800, height: 1.4),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 30),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildStatColumn(String label, String value, Color color) {
+  Widget _buildStatColumn(
+    String label,
+    String value,
+    Color valueColor,
+    Color textP,
+    Color textS,
+  ) {
     return Column(
       children: [
-        Text(label, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+        Text(
+          label,
+          style: TextStyle(fontSize: 12, color: textS),
+        ),
         const SizedBox(height: 4),
-        Text(value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: color)),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: valueColor,
+          ),
+        ),
       ],
     );
   }

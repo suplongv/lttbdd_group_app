@@ -6,6 +6,7 @@ import '../providers/auth_provider.dart';
 import '../providers/expense_provider.dart';
 import '../providers/reminder_provider.dart';
 import '../services/export_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import 'privacy_policy_screen.dart';
 import 'settings_screen.dart';
@@ -77,7 +78,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Hủy')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF223B20),
+              backgroundColor: AppColors.getBrandGreen(context),
               foregroundColor: Colors.white,
             ),
             onPressed: () {
@@ -90,7 +91,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text('Đã cập nhật thu nhập tháng $label: ${formatVND(amt)}'),
-                    backgroundColor: const Color(0xFF223B20),
+                    backgroundColor: AppColors.getBrandGreen(context),
                   ),
                 );
               }
@@ -122,12 +123,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Đã đặt lại dữ liệu về trạng thái ban đầu!'),
-                  backgroundColor: Color(0xFF223B20),
+                  content: Text('Đã khôi phục dữ liệu ban đầu thành công.'),
+                  backgroundColor: Colors.redAccent,
                 ),
               );
             },
-            child: const Text('Đặt lại'),
+            child: const Text('Xóa toàn bộ'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmLogout(BuildContext context, AuthProvider auth) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Xác nhận đăng xuất?'),
+        content: const Text('Bạn có muốn đăng xuất khỏi ứng dụng?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Hủy')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.pop(ctx);
+              auth.logout();
+            },
+            child: const Text('Đăng xuất'),
           ),
         ],
       ),
@@ -139,58 +164,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ExpenseProvider provider, {
     SavingsGoal? existingGoal,
   }) {
-    final isEditing = existingGoal != null;
     final nameCtrl = TextEditingController(text: existingGoal?.name ?? '');
     final targetCtrl = TextEditingController(
       text: existingGoal != null ? existingGoal.targetAmount.toStringAsFixed(0) : '',
     );
-    final noteCtrl = TextEditingController(text: existingGoal?.note ?? '');
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(
-          isEditing ? 'Chỉnh sửa mục tiêu tích lũy' : 'Thêm mục tiêu tích lũy mới',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          existingGoal == null ? 'Thêm mục tiêu tích lũy' : 'Sửa mục tiêu tích lũy',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Tên mục tiêu',
-                  hintText: 'VD: Quỹ mua xe, Quỹ học tập...',
-                  border: OutlineInputBorder(),
-                ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Tên mục tiêu',
+                hintText: 'VD: Mua xe máy, Quỹ khẩn cấp...',
+                border: OutlineInputBorder(),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: targetCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Số tiền mục tiêu (₫)',
-                  hintText: 'VD: 20000000',
-                  border: OutlineInputBorder(),
-                ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: targetCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Số tiền mục tiêu (₫)',
+                hintText: 'VD: 50000000',
+                border: OutlineInputBorder(),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: noteCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Ghi chú',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Hủy')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF223B20),
+              backgroundColor: AppColors.getBrandGreen(context),
               foregroundColor: Colors.white,
             ),
             onPressed: () {
@@ -198,79 +211,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
               final target = double.tryParse(
                 targetCtrl.text.trim().replaceAll(',', '').replaceAll('.', ''),
               );
-              final note = noteCtrl.text.trim();
               if (name.isNotEmpty && target != null && target > 0) {
-                if (isEditing) {
+                if (existingGoal == null) {
+                  provider.addSavingsGoal(name: name, targetAmount: target);
+                } else {
                   provider.updateSavingsGoal(
                     existingGoal.id,
                     name: name,
                     targetAmount: target,
-                    note: note,
-                  );
-                } else {
-                  provider.addSavingsGoal(
-                    name: name,
-                    targetAmount: target,
-                    note: note,
                   );
                 }
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(
-                      isEditing ? 'Đã cập nhật mục tiêu "$name"' : 'Đã tạo mục tiêu "$name"',
-                    ),
-                    backgroundColor: const Color(0xFF223B20),
+                    content: Text('Đã lưu mục tiêu "$name"'),
+                    backgroundColor: AppColors.getBrandGreen(context),
                   ),
                 );
               }
             },
-            child: Text(isEditing ? 'Lưu' : 'Tạo mục tiêu'),
+            child: const Text('Lưu'),
           ),
         ],
       ),
     );
   }
 
-  void _confirmLogout(BuildContext context, AuthProvider authProvider) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Đăng xuất tài khoản?'),
-        content: const Text('Bạn có chắc chắn muốn đăng xuất khỏi ứng dụng?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Hủy')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF223B20),
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () {
-              Navigator.pop(ctx);
-              authProvider.logout();
-            },
-            child: const Text('Đăng xuất'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _pickReminderTime(BuildContext context, ReminderProvider reminderProvider) async {
+  void _pickReminderTime(BuildContext context, ReminderProvider reminderProvider) async {
     final picked = await showTimePicker(
       context: context,
       initialTime: reminderProvider.reminderTime,
     );
     if (picked != null) {
-      await reminderProvider.setReminderTime(picked);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Đã đặt giờ nhắc chi tiêu: ${reminderProvider.formattedTime}'),
-            backgroundColor: const Color(0xFF223B20),
-          ),
-        );
-      }
+      reminderProvider.setReminderTime(picked);
     }
   }
 
@@ -288,11 +261,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         savedPath = await ExportService().exportPdf(
           transactions: provider.transactions,
           savingsGoals: provider.savingsGoals,
+          monthlySummaries: provider.monthlySummaries,
           totalIncome: provider.totalIncome,
           totalExpense: provider.totalExpense,
-          monthlySummaries: provider.monthlySummaries,
+          periodLabel: 'Toan bo thoi gian',
         );
       }
+
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -300,7 +275,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ? 'Đã xuất file ${format.toUpperCase()}: $savedPath'
                 : 'Đã tạo dữ liệu báo cáo ${format.toUpperCase()}.',
           ),
-          backgroundColor: const Color(0xFF223B20),
+          backgroundColor: AppColors.getBrandGreen(context),
         ),
       );
     } catch (e) {
@@ -315,6 +290,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = AppColors.getBgColor(context);
+    final cardColor = AppColors.getCardColor(context);
+    final headerColor = AppColors.getHeaderColor(context);
+    final headerTitleColor = AppColors.getHeaderTitleColor(context);
+    final textP = AppColors.getTextPrimaryColor(context);
+    final textS = AppColors.getTextSecondaryColor(context);
+    final brandG = AppColors.getBrandGreen(context);
+    final borderColor = isDark ? const Color(0xFF2E3831) : Colors.grey.shade200;
+
     final provider = context.watch<ExpenseProvider>();
     final authProvider = context.watch<AuthProvider>();
     final reminderProvider = context.watch<ReminderProvider>();
@@ -325,10 +310,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final allMonthlySummaries = provider.monthlySummaries;
 
     return Scaffold(
+      backgroundColor: bgColor,
       appBar: AppBar(
-        title: const Text(
+        backgroundColor: headerColor,
+        foregroundColor: headerTitleColor,
+        elevation: 0,
+        title: Text(
           'Tài Khoản & Tổng Kết Tích Lũy',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Color(0xFF223B20)),
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: headerTitleColor),
         ),
       ),
       body: SingleChildScrollView(
@@ -340,20 +329,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: cardColor,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade200),
+                border: Border.all(color: borderColor),
               ),
               child: Row(
                 children: [
                   CircleAvatar(
                     radius: 28,
-                    backgroundColor: const Color(0xFF223B20),
+                    backgroundColor: brandG,
                     backgroundImage: (user?.photoUrl != null && user!.photoUrl!.isNotEmpty)
                         ? NetworkImage(user.photoUrl!)
                         : null,
                     child: (user?.photoUrl == null || user!.photoUrl!.isEmpty)
-                        ? const Icon(Icons.person, color: Color(0xFFD6E6B8), size: 32)
+                        ? const Icon(Icons.person, color: Colors.white, size: 32)
                         : null,
                   ),
                   const SizedBox(width: 14),
@@ -363,16 +352,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: [
                         Text(
                           user?.displayName ?? 'Quản Lý Tài Chính Cá Nhân',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
-                            color: Color(0xFF223B20),
+                            color: textP,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           user?.email ?? 'Sổ Chi Tiêu & Tích Lũy Cộng Dồn',
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                          style: TextStyle(fontSize: 12, color: textS),
                         ),
                       ],
                     ),
@@ -384,17 +373,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 24),
 
             // 2. Tra cứu tích lũy cộng dồn theo tháng
-            const Text(
+            Text(
               'Tra cứu tích lũy cộng dồn theo tháng',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF223B20)),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textP),
             ),
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: cardColor,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade200),
+                border: Border.all(color: borderColor),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -404,26 +393,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       Container(
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF0F4EC),
+                          color: isDark ? const Color(0xFF26332A) : const Color(0xFFF0F4EC),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.chevron_left_rounded, color: Color(0xFF223B20)),
+                              icon: Icon(Icons.chevron_left_rounded, color: textP),
                               onPressed: () => _shiftLookupMonth(-1),
                             ),
                             Text(
                               'Tháng ${lookupSummary.monthLabel}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14,
-                                color: Color(0xFF223B20),
+                                color: textP,
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.chevron_right_rounded, color: Color(0xFF223B20)),
+                              icon: Icon(Icons.chevron_right_rounded, color: textP),
                               onPressed: () => _shiftLookupMonth(1),
                             ),
                           ],
@@ -439,7 +428,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         icon: const Icon(Icons.edit_rounded, size: 15),
                         label: const Text('Nhập thu nhập'),
                         style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFF223B20),
+                          foregroundColor: brandG,
                           textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                         ),
                       ),
@@ -449,34 +438,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _buildLookupRow(
                     'Thu nhập đầu tháng ${lookupSummary.monthLabel}',
                     formatVND(lookupSummary.totalIncome),
-                    const Color(0xFF2E7D32),
+                    AppColors.getIncomeColor(context),
+                    textP: textP,
+                    textS: textS,
                   ),
                   const SizedBox(height: 6),
                   _buildLookupRow(
                     'Tổng chi tiêu trong tháng',
                     '-${formatVND(lookupSummary.totalExpense)}',
-                    const Color(0xFFD32F2F),
+                    AppColors.getExpenseColor(context),
+                    textP: textP,
+                    textS: textS,
                   ),
                   const SizedBox(height: 6),
                   _buildLookupRow(
                     'Kết quả cuối tháng (Thu - Chi)',
                     '${lookupSummary.monthlyNet >= 0 ? '+' : ''}${formatVND(lookupSummary.monthlyNet)}',
                     lookupSummary.monthlyNet >= 0
-                        ? const Color(0xFF2E7D32)
-                        : const Color(0xFFD32F2F),
+                        ? AppColors.getIncomeColor(context)
+                        : AppColors.getExpenseColor(context),
+                    textP: textP,
+                    textS: textS,
                   ),
                   const SizedBox(height: 6),
                   _buildLookupRow(
                     'Cộng dồn các tháng trước',
                     formatVND(lookupSummary.previousCumulative),
-                    Colors.grey.shade700,
+                    textS,
+                    textP: textP,
+                    textS: textS,
                   ),
-                  const Divider(height: 18),
+                  Divider(height: 18, color: borderColor),
                   _buildLookupRow(
                     'Tổng tích lũy đến hết T${lookupSummary.monthLabel}',
                     formatVND(lookupSummary.cumulativeTotal),
-                    const Color(0xFF223B20),
+                    brandG,
                     isBold: true,
+                    textP: textP,
+                    textS: textS,
                   ),
                 ],
               ),
@@ -487,16 +486,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: cardColor,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
+                  border: Border.all(color: borderColor),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Lịch sử cộng dồn từng tháng',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF223B20)),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textP),
                     ),
                     const SizedBox(height: 8),
                     ...allMonthlySummaries.map((m) {
@@ -508,7 +507,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               flex: 2,
                               child: Text(
                                 m.isCurrentMonth ? 'T${m.monthLabel} (Nay)' : 'T${m.monthLabel}',
-                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: textP),
                               ),
                             ),
                             Expanded(
@@ -518,8 +517,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: m.monthlyNet >= 0
-                                      ? const Color(0xFF2E7D32)
-                                      : const Color(0xFFD32F2F),
+                                      ? AppColors.getIncomeColor(context)
+                                      : AppColors.getExpenseColor(context),
                                 ),
                               ),
                             ),
@@ -528,10 +527,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               child: Text(
                                 'Tổng: ${formatVND(m.cumulativeTotal)}',
                                 textAlign: TextAlign.end,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
-                                  color: Color(0xFF223B20),
+                                  color: brandG,
                                 ),
                               ),
                             ),
@@ -550,10 +549,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Mục tiêu tích lũy tham chiếu',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF223B20)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textP),
                   ),
                 ),
                 TextButton.icon(
@@ -561,7 +560,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   icon: const Icon(Icons.add_circle_outline_rounded, size: 16),
                   label: const Text('Thêm mục tiêu'),
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF223B20),
+                    foregroundColor: brandG,
                     textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                 ),
@@ -580,9 +579,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 return Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: cardColor,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.grey.shade200),
+                    border: Border.all(color: borderColor),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -593,11 +592,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Expanded(
                             child: Text(
                               goal.name,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textP),
                             ),
                           ),
                           IconButton(
-                            icon: Icon(Icons.edit_outlined, size: 16, color: Colors.grey.shade600),
+                            icon: Icon(Icons.edit_outlined, size: 16, color: textS),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
                             tooltip: 'Chỉnh sửa mục tiêu',
@@ -610,7 +609,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           const SizedBox(width: 8),
                           Text(
                             '${progress.toStringAsFixed(1)}%',
-                            style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF223B20)),
+                            style: TextStyle(fontWeight: FontWeight.bold, color: brandG),
                           ),
                         ],
                       ),
@@ -620,8 +619,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: LinearProgressIndicator(
                           value: progress / 100,
                           minHeight: 8,
-                          backgroundColor: Colors.grey.shade200,
-                          valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF223B20)),
+                          backgroundColor: isDark ? const Color(0xFF28322B) : Colors.grey.shade200,
+                          valueColor: AlwaysStoppedAnimation<Color>(brandG),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -630,15 +629,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         children: [
                           Text(
                             'Đã tích lũy: ${formatVND(effectiveAccumulated)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF223B20),
+                              color: brandG,
                             ),
                           ),
                           Text(
                             'Mục tiêu: ${formatVND(goal.targetAmount)}',
-                            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                            style: TextStyle(fontSize: 12, color: textS),
                           ),
                         ],
                       ),
@@ -651,27 +650,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 24),
 
             // 4. Settings & Data Actions
-            const Text(
+            Text(
               'Cài đặt & Dữ liệu',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF223B20)),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textP),
             ),
             const SizedBox(height: 12),
             Material(
-              color: Colors.white,
+              color: cardColor,
               borderRadius: BorderRadius.circular(16),
               clipBehavior: Clip.antiAlias,
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
+                  border: Border.all(color: borderColor),
                 ),
                 child: Column(
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.tune_rounded, color: Color(0xFF223B20)),
-                      title: const Text('Cài đặt cơ bản & Giao diện'),
-                      subtitle: const Text('Bật/Tắt Dark Mode, Thêm danh mục 60 màu/34 icon'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                      leading: Icon(Icons.tune_rounded, color: brandG),
+                      title: Text('Cài đặt cơ bản & Giao diện', style: TextStyle(color: textP)),
+                      subtitle: Text('Bật/Tắt Dark Mode, Thêm danh mục 60 màu/34 icon', style: TextStyle(color: textS)),
+                      trailing: Icon(Icons.chevron_right_rounded, color: textS),
                       onTap: () {
                         Navigator.push(
                           context,
@@ -679,55 +678,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         );
                       },
                     ),
-                    const Divider(height: 1),
+                    Divider(height: 1, color: borderColor),
                     SwitchListTile(
-                      secondary: const Icon(Icons.notifications_active_outlined, color: Color(0xFF223B20)),
-                      title: const Text('Nhắc nhở ghi chi tiêu hằng ngày'),
-                      subtitle: Text('Khung giờ nhắc: ${reminderProvider.formattedTime} (Chạm để đổi giờ)'),
-                      activeThumbColor: const Color(0xFF223B20),
+                      secondary: Icon(Icons.notifications_active_outlined, color: brandG),
+                      title: Text('Nhắc nhở ghi chi tiêu hằng ngày', style: TextStyle(color: textP)),
+                      subtitle: Text('Khung giờ nhắc: ${reminderProvider.formattedTime} (Chạm để đổi giờ)', style: TextStyle(color: textS)),
+                      activeThumbColor: brandG,
                       value: reminderProvider.isEnabled,
                       onChanged: (val) => reminderProvider.setEnabled(val),
                     ),
                     ListTile(
-                      leading: const Icon(Icons.access_time_rounded, color: Color(0xFF223B20)),
-                      title: const Text('Chọn giờ nhắc nhở'),
-                      subtitle: Text('Hiện tại: ${reminderProvider.formattedTime}'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                      leading: Icon(Icons.access_time_rounded, color: brandG),
+                      title: Text('Chọn giờ nhắc nhở', style: TextStyle(color: textP)),
+                      subtitle: Text('Hiện tại: ${reminderProvider.formattedTime}', style: TextStyle(color: textS)),
+                      trailing: Icon(Icons.chevron_right_rounded, color: textS),
                       onTap: () => _pickReminderTime(context, reminderProvider),
                     ),
-                    const Divider(height: 1),
+                    Divider(height: 1, color: borderColor),
                     ListTile(
-                      leading: const Icon(Icons.table_chart_outlined, color: Color(0xFF223B20)),
-                      title: const Text('Xuất báo cáo CSV (Excel)'),
-                      subtitle: const Text('Lưu toàn bộ giao dịch dạng bảng tính'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                      leading: Icon(Icons.table_chart_outlined, color: brandG),
+                      title: Text('Xuất báo cáo CSV (Excel)', style: TextStyle(color: textP)),
+                      subtitle: Text('Lưu toàn bộ giao dịch dạng bảng tính', style: TextStyle(color: textS)),
+                      trailing: Icon(Icons.chevron_right_rounded, color: textS),
                       onTap: () => _exportReport(context, provider, 'csv'),
                     ),
-                    const Divider(height: 1),
+                    Divider(height: 1, color: borderColor),
                     ListTile(
-                      leading: const Icon(Icons.picture_as_pdf_outlined, color: Color(0xFF223B20)),
-                      title: const Text('Xuất báo cáo PDF'),
-                      subtitle: const Text('Tạo bản tổng kết thu chi & tích lũy cộng dồn'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                      leading: Icon(Icons.picture_as_pdf_outlined, color: brandG),
+                      title: Text('Xuất báo cáo PDF', style: TextStyle(color: textP)),
+                      subtitle: Text('Tạo bản tổng kết thu chi & tích lũy cộng dồn', style: TextStyle(color: textS)),
+                      trailing: Icon(Icons.chevron_right_rounded, color: textS),
                       onTap: () => _exportReport(context, provider, 'pdf'),
                     ),
-                    const Divider(height: 1),
+                    Divider(height: 1, color: borderColor),
                     ListTile(
                       leading: const Icon(Icons.refresh_rounded, color: Colors.redAccent),
                       title: const Text(
                         'Đặt lại dữ liệu ban đầu',
                         style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600),
                       ),
-                      subtitle: const Text('Xóa toàn bộ lịch sử thu chi và đưa tích lũy về 0'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                      subtitle: Text('Xóa toàn bộ lịch sử thu chi và đưa tích lũy về 0', style: TextStyle(color: textS)),
+                      trailing: Icon(Icons.chevron_right_rounded, color: textS),
                       onTap: () => _confirmResetData(context, provider),
                     ),
-                    const Divider(height: 1),
+                    Divider(height: 1, color: borderColor),
                     ListTile(
-                      leading: const Icon(Icons.privacy_tip_outlined, color: Color(0xFF223B20)),
-                      title: const Text('Chính sách bảo mật & Quyền riêng tư'),
-                      subtitle: const Text('Quy định lưu trữ & bảo vệ dữ liệu cá nhân'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                      leading: Icon(Icons.privacy_tip_outlined, color: brandG),
+                      title: Text('Chính sách bảo mật & Quyền riêng tư', style: TextStyle(color: textP)),
+                      subtitle: Text('Quy định lưu trữ & bảo vệ dữ liệu cá nhân', style: TextStyle(color: textS)),
+                      trailing: Icon(Icons.chevron_right_rounded, color: textS),
                       onTap: () {
                         Navigator.push(
                           context,
@@ -735,21 +734,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         );
                       },
                     ),
-                    const Divider(height: 1),
-                    const ListTile(
-                      leading: Icon(Icons.info_outline_rounded, color: Color(0xFF223B20)),
-                      title: Text('Phiên bản ứng dụng'),
-                      subtitle: Text('v1.0.0+1 (Official Release Ready)'),
+                    Divider(height: 1, color: borderColor),
+                    ListTile(
+                      leading: Icon(Icons.info_outline_rounded, color: brandG),
+                      title: Text('Phiên bản ứng dụng', style: TextStyle(color: textP)),
+                      subtitle: Text('v1.0.0+1 (Official Release Ready)', style: TextStyle(color: textS)),
                     ),
-                    const Divider(height: 1),
+                    Divider(height: 1, color: borderColor),
                     ListTile(
                       leading: const Icon(Icons.logout_rounded, color: Colors.redAccent),
                       title: const Text(
                         'Đăng xuất tài khoản',
                         style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600),
                       ),
-                      subtitle: Text('Đang đăng nhập: ${user?.email ?? ""}'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                      subtitle: Text('Đang đăng nhập: ${user?.email ?? ""}', style: TextStyle(color: textS)),
+                      trailing: Icon(Icons.chevron_right_rounded, color: textS),
                       onTap: () => _confirmLogout(context, authProvider),
                     ),
                   ],
@@ -768,6 +767,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     String value,
     Color valueColor, {
     bool isBold = false,
+    required Color textP,
+    required Color textS,
   }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -778,7 +779,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             style: TextStyle(
               fontSize: isBold ? 13 : 12,
               fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
-              color: isBold ? const Color(0xFF223B20) : Colors.grey.shade700,
+              color: isBold ? textP : textS,
             ),
           ),
         ),

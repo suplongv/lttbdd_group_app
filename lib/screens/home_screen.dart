@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../providers/expense_provider.dart';
 import '../providers/reminder_provider.dart';
+import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import 'add_entry_screen.dart';
 import 'voice_entry_screen.dart';
@@ -18,9 +19,8 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _hideBalance = false;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
-  String _selectedTypeOrCategoryFilter =
-      'all'; // 'all', 'income', or category.id
-  DateTime? _selectedMonth; // null = tất cả các tháng
+  String _selectedTypeOrCategoryFilter = 'all';
+  DateTime? _selectedMonth;
   bool _reminderDismissed = false;
 
   @override
@@ -117,7 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF223B20),
+              backgroundColor: AppColors.getBrandGreen(context),
               foregroundColor: Colors.white,
             ),
             onPressed: () {
@@ -136,7 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     content: Text(
                       'Đã lưu thu nhập đầu tháng $monthLabel: ${formatVND(amt)}',
                     ),
-                    backgroundColor: const Color(0xFF223B20),
+                    backgroundColor: AppColors.getBrandGreen(context),
                   ),
                 );
               }
@@ -150,6 +150,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = AppColors.getBgColor(context);
+    final cardColor = AppColors.getCardColor(context);
+    final inputBg = AppColors.getInputColor(context);
+    final headerColor = AppColors.getHeaderColor(context);
+    final headerTitleColor = AppColors.getHeaderTitleColor(context);
+    final textP = AppColors.getTextPrimaryColor(context);
+    final textS = AppColors.getTextSecondaryColor(context);
+    final brandG = AppColors.getBrandGreen(context);
+    final borderColor = isDark ? const Color(0xFF2E3831) : Colors.grey.shade200;
+
     final provider = context.watch<ExpenseProvider>();
     final reminderProvider = context.watch<ReminderProvider>();
     final currentSummary = provider.currentMonthSummary;
@@ -167,21 +178,25 @@ class _HomeScreenState extends State<HomeScreen> {
         _selectedMonth != null;
 
     return Scaffold(
+      backgroundColor: bgColor,
       appBar: AppBar(
+        backgroundColor: headerColor,
+        foregroundColor: headerTitleColor,
+        elevation: 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Sổ Chi Tiêu Thông Minh',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 18,
-                color: Color(0xFF223B20),
+                color: headerTitleColor,
               ),
             ),
             Text(
               formatHeaderDate(DateTime.now()),
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              style: TextStyle(fontSize: 12, color: textS),
             ),
           ],
         ),
@@ -198,7 +213,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           IconButton(
-            icon: const Icon(Icons.mic_none_rounded, color: Color(0xFF223B20)),
+            icon: Icon(Icons.mic_none_rounded, color: headerTitleColor),
             tooltip: 'Ghi âm giọng nói',
             onPressed: () {
               Navigator.push(
@@ -208,8 +223,8 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.account_balance_wallet_outlined,
-                color: Color(0xFF223B20)),
+            icon: Icon(Icons.account_balance_wallet_outlined,
+                color: headerTitleColor),
             tooltip: 'Nhập thu nhập đầu tháng',
             onPressed: () => _showMonthlyIncomeDialog(context, provider),
           ),
@@ -223,27 +238,27 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Sync error banner if Firestore sync failed
+              // Sync error banner
               if (provider.syncError != null) ...[
                 Container(
                   margin: const EdgeInsets.only(bottom: 12),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: Colors.red.shade50,
+                    color: Colors.red.shade900.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.red.shade200),
+                    border: Border.all(color: Colors.red.shade300),
                   ),
                   child: Row(
                     children: [
                       Icon(Icons.cloud_off_rounded,
-                          color: Colors.red.shade700, size: 20),
+                          color: Colors.red.shade400, size: 20),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           provider.syncError!,
                           style: TextStyle(
-                              fontSize: 12, color: Colors.red.shade900),
+                              fontSize: 12, color: AppColors.getExpenseColor(context)),
                         ),
                       ),
                       TextButton(
@@ -251,7 +266,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: const Text('Thử lại'),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 16),
+                        icon: Icon(Icons.close,
+                            size: 16, color: textS),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
                         onPressed: () => provider.clearSyncError(),
@@ -261,7 +277,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
 
-              // Daily reminder banner if enabled & not recorded today
+              // Daily reminder banner
               if (reminderProvider.isEnabled &&
                   !provider.hasRecordedToday &&
                   !_reminderDismissed) ...[
@@ -270,25 +286,25 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0F4EC),
+                    color: isDark ? const Color(0xFF233026) : const Color(0xFFF0F4EC),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFD6E6B8)),
+                    border: Border.all(color: borderColor),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.notifications_active_rounded,
-                        color: Color(0xFF223B20),
+                        color: brandG,
                         size: 20,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           'Nhắc nhở (${reminderProvider.formattedTime}): Hôm nay bạn chưa ghi khoản chi nào.',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF223B20),
+                            color: textP,
                           ),
                         ),
                       ),
@@ -304,8 +320,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: const Text('Ghi ngay'),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close,
-                            size: 16, color: Color(0xFF223B20)),
+                        icon: Icon(Icons.close,
+                            size: 16, color: textS),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
                         onPressed: () =>
@@ -321,17 +337,19 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF223B20), Color(0xFF335830)],
+                  gradient: LinearGradient(
+                    colors: isDark
+                        ? const [Color(0xFF1B281E), Color(0xFF223829)]
+                        : const [Color(0xFF223B20), Color(0xFF335830)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF223B20).withValues(alpha: 0.25),
-                      blurRadius: 12,
-                      offset: const Offset(0, 6),
+                      color: Colors.black.withValues(alpha: 0.1),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
@@ -353,12 +371,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         IconButton(
                           icon: Icon(
-                            _hideBalance ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                            _hideBalance
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
                             color: const Color(0xFFD6E6B8),
                             size: 20,
                           ),
                           tooltip: _hideBalance ? 'Hiện số dư' : 'Ẩn số dư',
-                          onPressed: () => setState(() => _hideBalance = !_hideBalance),
+                          onPressed: () =>
+                              setState(() => _hideBalance = !_hideBalance),
                         ),
                         InkWell(
                           onTap: () =>
@@ -393,7 +414,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      _hideBalance ? '•••••••• ₫' : formatVND(currentSummary.monthlyNet),
+                      _hideBalance
+                          ? '•••••••• ₫'
+                          : formatVND(currentSummary.monthlyNet),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 28,
@@ -486,16 +509,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: cardColor,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
+                  border: Border.all(color: borderColor),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -505,30 +521,29 @@ class _HomeScreenState extends State<HomeScreen> {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color:
-                                const Color(0xFF223B20).withValues(alpha: 0.1),
+                            color: brandG.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.savings_rounded,
-                              color: Color(0xFF223B20), size: 20),
+                          child: Icon(Icons.savings_rounded,
+                              color: brandG, size: 20),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Tích lũy cộng dồn qua các tháng',
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
-                                  color: Color(0xFF223B20),
+                                  color: textP,
                                 ),
                               ),
                               Text(
                                 'Mục tiêu tham chiếu: ${formatVND(emergencyFund.targetAmount)}',
                                 style: TextStyle(
-                                    fontSize: 12, color: Colors.grey.shade600),
+                                    fontSize: 12, color: textS),
                               ),
                             ],
                           ),
@@ -539,22 +554,25 @@ class _HomeScreenState extends State<HomeScreen> {
                     _buildSummaryLine(
                       'Đã tích lũy các tháng trước:',
                       formatVND(prevAccumulated),
-                      Colors.grey.shade700,
+                      textS,
+                      textP: textP,
                     ),
                     const SizedBox(height: 4),
                     _buildSummaryLine(
                       'Dư tạm tính tháng ${currentSummary.monthLabel}:',
                       '${currentSummary.monthlyNet >= 0 ? '+' : ''}${formatVND(currentSummary.monthlyNet)}',
                       currentSummary.monthlyNet >= 0
-                          ? const Color(0xFF2E7D32)
-                          : const Color(0xFFD32F2F),
+                          ? AppColors.getIncomeColor(context)
+                          : AppColors.getExpenseColor(context),
+                      textP: textP,
                     ),
-                    const Divider(height: 16),
+                    Divider(height: 16, color: borderColor),
                     _buildSummaryLine(
                       'Tổng tích lũy cộng dồn:',
                       formatVND(totalAccumulated),
-                      const Color(0xFF223B20),
+                      brandG,
                       isBold: true,
+                      textP: textP,
                     ),
                     const SizedBox(height: 10),
                     ClipRRect(
@@ -562,9 +580,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: LinearProgressIndicator(
                         value: accumulatedProgress / 100,
                         minHeight: 8,
-                        backgroundColor: Colors.grey.shade200,
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                            Color(0xFF223B20)),
+                        backgroundColor: isDark ? const Color(0xFF28322B) : Colors.grey.shade200,
+                        valueColor: AlwaysStoppedAnimation<Color>(brandG),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -574,14 +591,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         Text(
                           emergencyFund.name,
                           style: TextStyle(
-                              fontSize: 11, color: Colors.grey.shade600),
+                              fontSize: 11, color: textS),
                         ),
                         Text(
                           '${accumulatedProgress.toStringAsFixed(1)}%',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Colors.grey.shade700,
+                            color: brandG,
                           ),
                         ),
                       ],
@@ -596,17 +613,17 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Ghi nhanh chi tiêu',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF223B20),
+                      color: textP,
                     ),
                   ),
                   Text(
                     '1-chạm ghi ngay',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 12, color: textS),
                   ),
                 ],
               ),
@@ -626,7 +643,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           SnackBar(
                             content: Text(
                                 'Đã ghi: ${preset.name} (${formatVND(preset.price)})'),
-                            backgroundColor: const Color(0xFF223B20),
+                            backgroundColor: brandG,
                             duration: const Duration(seconds: 2),
                           ),
                         );
@@ -636,16 +653,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         width: 145,
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: cardColor,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.grey.shade200),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.02),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                          border: Border.all(color: borderColor),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -655,8 +665,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               preset.name,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.w600),
+                              style: TextStyle(
+                                  fontSize: 12, fontWeight: FontWeight.w600, color: textP),
                             ),
                             Row(
                               children: [
@@ -665,10 +675,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                     formatVND(preset.price),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
-                                      color: Color(0xFF223B20),
+                                      color: brandG,
                                     ),
                                   ),
                                 ),
@@ -691,19 +701,19 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Giao dịch gần đây',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF223B20),
+                      color: textP,
                     ),
                   ),
                   Text(
                     hasActiveFilter
                         ? '${filteredTransactions.length}/${allTransactions.length} giao dịch'
                         : '${allTransactions.length} giao dịch',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 12, color: textS),
                   ),
                 ],
               ),
@@ -711,13 +721,15 @@ class _HomeScreenState extends State<HomeScreen> {
               TextField(
                 controller: _searchController,
                 onChanged: (val) => setState(() => _searchQuery = val),
+                style: TextStyle(color: textP, fontSize: 13.5),
                 decoration: InputDecoration(
                   hintText: 'Tìm theo ghi chú, mục chi tiêu...',
-                  prefixIcon: const Icon(Icons.search_rounded,
-                      size: 20, color: Color(0xFF223B20)),
+                  hintStyle: TextStyle(color: textS),
+                  prefixIcon: Icon(Icons.search_rounded,
+                      size: 20, color: brandG),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          icon: Icon(Icons.clear_rounded, size: 18, color: textS),
                           onPressed: () {
                             _searchController.clear();
                             setState(() => _searchQuery = '');
@@ -727,14 +739,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: inputBg,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
+                    borderSide: BorderSide(color: borderColor),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade200),
+                    borderSide: BorderSide(color: borderColor),
                   ),
                 ),
               ),
@@ -745,11 +757,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     label: const Text('Tất cả thời gian',
                         style: TextStyle(fontSize: 12)),
                     selected: _selectedMonth == null,
-                    selectedColor: const Color(0xFF223B20),
+                    selectedColor: brandG,
                     labelStyle: TextStyle(
                       color: _selectedMonth == null
                           ? Colors.white
-                          : Colors.black87,
+                          : textP,
                       fontWeight: FontWeight.w600,
                     ),
                     onSelected: (_) => setState(() => _selectedMonth = null),
@@ -758,13 +770,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   Container(
                     decoration: BoxDecoration(
                       color: _selectedMonth != null
-                          ? const Color(0xFF223B20)
-                          : Colors.white,
+                          ? brandG
+                          : cardColor,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: _selectedMonth != null
-                            ? const Color(0xFF223B20)
-                            : Colors.grey.shade300,
+                            ? brandG
+                            : borderColor,
                       ),
                     ),
                     child: Row(
@@ -776,7 +788,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             size: 18,
                             color: _selectedMonth != null
                                 ? Colors.white
-                                : Colors.black87,
+                                : textP,
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           constraints: const BoxConstraints(),
@@ -801,7 +813,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 fontWeight: FontWeight.w600,
                                 color: _selectedMonth != null
                                     ? Colors.white
-                                    : Colors.black87,
+                                    : textP,
                               ),
                             ),
                           ),
@@ -812,7 +824,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             size: 18,
                             color: _selectedMonth != null
                                 ? Colors.white
-                                : Colors.black87,
+                                : textP,
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           constraints: const BoxConstraints(),
@@ -835,11 +847,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         label: const Text('Tất cả',
                             style: TextStyle(fontSize: 12)),
                         selected: _selectedTypeOrCategoryFilter == 'all',
-                        selectedColor: const Color(0xFF223B20),
+                        selectedColor: brandG,
                         labelStyle: TextStyle(
                           color: _selectedTypeOrCategoryFilter == 'all'
                               ? Colors.white
-                              : Colors.black87,
+                              : textP,
                         ),
                         onSelected: (_) => setState(
                             () => _selectedTypeOrCategoryFilter = 'all'),
@@ -851,11 +863,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         label: const Text('Thu nhập',
                             style: TextStyle(fontSize: 12)),
                         selected: _selectedTypeOrCategoryFilter == 'income',
-                        selectedColor: const Color(0xFF2E7D32),
+                        selectedColor: AppColors.getIncomeColor(context),
                         labelStyle: TextStyle(
                           color: _selectedTypeOrCategoryFilter == 'income'
                               ? Colors.white
-                              : Colors.black87,
+                              : textP,
                         ),
                         onSelected: (_) => setState(
                             () => _selectedTypeOrCategoryFilter = 'income'),
@@ -870,9 +882,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           label: Text(cat.name,
                               style: const TextStyle(fontSize: 12)),
                           selected: isSelected,
-                          selectedColor: const Color(0xFF223B20),
+                          selectedColor: brandG,
                           labelStyle: TextStyle(
-                            color: isSelected ? Colors.white : Colors.black87,
+                            color: isSelected ? Colors.white : textP,
                           ),
                           onSelected: (_) => setState(
                               () => _selectedTypeOrCategoryFilter = cat.id),
@@ -890,9 +902,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding:
                       const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: cardColor,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.grey.shade200),
+                    border: Border.all(color: borderColor),
                   ),
                   child: Column(
                     children: [
@@ -901,7 +913,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ? Icons.search_off_rounded
                             : Icons.receipt_long_outlined,
                         size: 48,
-                        color: Colors.grey.shade400,
+                        color: textS,
                       ),
                       const SizedBox(height: 10),
                       Text(
@@ -911,7 +923,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: Colors.grey.shade700,
+                          color: textP,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -921,7 +933,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             : 'Bấm nút "+" bên dưới hoặc nhập thu nhập đầu tháng để bắt đầu',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                            fontSize: 12, color: Colors.grey.shade500),
+                            fontSize: 12, color: textS),
                       ),
                       if (hasActiveFilter) ...[
                         const SizedBox(height: 10),
@@ -986,9 +998,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: cardColor,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: Colors.grey.shade200),
+                            border: Border.all(color: borderColor),
                           ),
                           child: Row(
                             children: [
@@ -996,10 +1008,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
                                   color: isIncome
-                                      ? const Color(0xFF85DCBA)
-                                          .withValues(alpha: 0.2)
-                                      : const Color(0xFFE27D60)
-                                          .withValues(alpha: 0.15),
+                                      ? AppColors.getIncomeColor(context)
+                                          .withValues(alpha: 0.18)
+                                      : AppColors.getExpenseColor(context)
+                                          .withValues(alpha: 0.18),
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(
@@ -1007,8 +1019,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ? Icons.arrow_downward_rounded
                                       : Icons.arrow_upward_rounded,
                                   color: isIncome
-                                      ? const Color(0xFF2E7D32)
-                                      : const Color(0xFFD32F2F),
+                                      ? AppColors.getIncomeColor(context)
+                                      : AppColors.getExpenseColor(context),
                                   size: 18,
                                 ),
                               ),
@@ -1019,9 +1031,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                   children: [
                                     Text(
                                       tx.subcategory ?? tx.categoryName,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                           fontWeight: FontWeight.bold,
-                                          fontSize: 13),
+                                          fontSize: 13,
+                                          color: textP),
                                     ),
                                     if (tx.note.isNotEmpty)
                                       Text(
@@ -1030,13 +1043,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                             fontSize: 11,
-                                            color: Colors.grey.shade600),
+                                            color: textS),
                                       ),
                                     Text(
                                       formatTransactionDate(tx.date),
                                       style: TextStyle(
                                           fontSize: 10,
-                                          color: Colors.grey.shade500),
+                                          color: textS),
                                     ),
                                   ],
                                 ),
@@ -1047,8 +1060,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
                                   color: isIncome
-                                      ? const Color(0xFF2E7D32)
-                                      : const Color(0xFFD32F2F),
+                                      ? AppColors.getIncomeColor(context)
+                                      : AppColors.getExpenseColor(context),
                                 ),
                               ),
                             ],
@@ -1071,6 +1084,7 @@ class _HomeScreenState extends State<HomeScreen> {
     String value,
     Color valueColor, {
     bool isBold = false,
+    required Color textP,
   }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1080,7 +1094,7 @@ class _HomeScreenState extends State<HomeScreen> {
           style: TextStyle(
             fontSize: isBold ? 13 : 12,
             fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
-            color: isBold ? const Color(0xFF223B20) : Colors.grey.shade700,
+            color: isBold ? textP : textP.withValues(alpha: 0.8),
           ),
         ),
         Text(

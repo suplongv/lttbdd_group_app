@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/expense_provider.dart';
+import '../theme/app_theme.dart';
 import 'category_detail_screen.dart';
 
 class CategoriesScreen extends StatelessWidget {
@@ -80,7 +81,7 @@ class CategoriesScreen extends StatelessWidget {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF223B20),
+                backgroundColor: AppColors.getBrandGreen(context),
                 foregroundColor: Colors.white,
               ),
               onPressed: () {
@@ -97,7 +98,7 @@ class CategoriesScreen extends StatelessWidget {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text('Đã thêm mục "$name"'),
-                      backgroundColor: const Color(0xFF223B20),
+                      backgroundColor: AppColors.getBrandGreen(context),
                     ),
                   );
                 }
@@ -112,18 +113,32 @@ class CategoriesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = AppColors.getBgColor(context);
+    final cardColor = AppColors.getCardColor(context);
+    final headerColor = AppColors.getHeaderColor(context);
+    final headerTitleColor = AppColors.getHeaderTitleColor(context);
+    final textP = AppColors.getTextPrimaryColor(context);
+    final textS = AppColors.getTextSecondaryColor(context);
+    final brandG = AppColors.getBrandGreen(context);
+    final borderColor = isDark ? const Color(0xFF2E3831) : Colors.grey.shade200;
+
     final provider = context.watch<ExpenseProvider>();
     final categories = provider.categories;
 
     return Scaffold(
+      backgroundColor: bgColor,
       appBar: AppBar(
-        title: const Text(
+        backgroundColor: headerColor,
+        foregroundColor: headerTitleColor,
+        elevation: 0,
+        title: Text(
           'Danh Mục Chi Tiêu',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Color(0xFF223B20)),
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: headerTitleColor),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.playlist_add_rounded, color: Color(0xFF223B20)),
+            icon: Icon(Icons.playlist_add_rounded, color: headerTitleColor),
             tooltip: 'Thêm mục mẫu',
             onPressed: () => _showAddPresetDialog(context, provider),
           ),
@@ -150,16 +165,9 @@ class CategoriesScreen extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: cardColor,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade200),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                border: Border.all(color: borderColor),
               ),
               child: Row(
                 children: [
@@ -183,14 +191,14 @@ class CategoriesScreen extends StatelessWidget {
                       children: [
                         Text(
                           cat.name,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: textP),
                         ),
                         const SizedBox(height: 3),
                         Text(
                           cat.description,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                          style: TextStyle(fontSize: 12, color: textS),
                         ),
                       ],
                     ),
@@ -198,20 +206,20 @@ class CategoriesScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0F4EC),
+                      color: isDark ? const Color(0xFF26332A) : const Color(0xFFF0F4EC),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       '$presetCount mục',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF223B20),
+                        color: brandG,
                       ),
                     ),
                   ),
                   const SizedBox(width: 4),
-                  Icon(Icons.chevron_right_rounded, color: Colors.grey.shade400),
+                  Icon(Icons.chevron_right_rounded, color: textS),
                 ],
               ),
             ),

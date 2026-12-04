@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import 'home_screen.dart';
 import 'categories_screen.dart';
 import 'analytics_screen.dart';
@@ -33,6 +34,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final navBg = AppColors.getCardColor(context);
+    final brandG = AppColors.getBrandGreen(context);
+
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
@@ -40,15 +45,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _openAddModal,
-        backgroundColor: const Color(0xFF223B20),
-        child: const Icon(Icons.add, color: Color(0xFFD6E6B8), size: 28),
+        backgroundColor: brandG,
+        child: const Icon(Icons.add, color: Colors.white, size: 28),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: BottomAppBar(
         shape: const CircularNotchedRectangle(),
         notchMargin: 8,
-        color: Colors.white,
-        elevation: 8,
+        color: navBg,
+        elevation: isDark ? 0 : 8,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
@@ -65,7 +70,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   Widget _buildNavItem({required int index, required IconData icon, required String label}) {
     final isSelected = _currentIndex == index;
-    final color = isSelected ? const Color(0xFF223B20) : Colors.grey.shade400;
+    final activeColor = AppColors.getBrandGreen(context);
+    final inactiveColor = AppColors.getTextSecondaryColor(context);
+    final color = isSelected ? activeColor : inactiveColor;
 
     return InkWell(
       onTap: () => setState(() => _currentIndex = index),

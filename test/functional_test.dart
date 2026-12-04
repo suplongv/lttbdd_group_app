@@ -353,10 +353,12 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
-      // Demo login
-      final demoButton = find.text('Đăng nhập nhanh với tài khoản Demo');
-      await tester.ensureVisible(demoButton);
-      await tester.tap(demoButton);
+      // Login with Demo credentials
+      await tester.enterText(find.byType(TextField).at(0), 'demo@gmail.com');
+      await tester.enterText(find.byType(TextField).at(1), 'password123');
+      final loginBtn = find.text('Đăng Nhập');
+      await tester.ensureVisible(loginBtn);
+      await tester.tap(loginBtn);
       await tester.pumpAndSettle();
 
       expect(find.text('Tích lũy cộng dồn qua các tháng'), findsOneWidget);

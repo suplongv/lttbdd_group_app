@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
@@ -44,12 +43,6 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       );
     }
-  }
-
-  void _fillDemoAccount() {
-    _emailController.text = 'demo@gmail.com';
-    _passwordController.text = 'password123';
-    _handleLogin();
   }
 
   void _handleGoogleLogin() async {
@@ -355,26 +348,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ],
                           ),
                         ),
-
-                        if (!kReleaseMode) ...[
-                          const SizedBox(height: 10),
-
-                          // Demo Quick Login Button (chỉ hiển thị ở Debug/Profile)
-                          OutlinedButton.icon(
-                            onPressed: authProvider.isLoading ? null : _fillDemoAccount,
-                            icon: const Icon(Icons.flash_on_rounded, size: 18, color: Colors.orange),
-                            label: const Text(
-                              'Đăng nhập nhanh với tài khoản Demo',
-                              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF223B20),
-                              side: const BorderSide(color: Color(0xFF223B20), width: 1.2),
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ),

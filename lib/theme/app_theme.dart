@@ -23,66 +23,83 @@ class AppColors {
   static const Color incomeGreen = Color(0xFF2E8B57);
   static const Color dividerColor = Color(0xFFC8CFC7);
 
-  // --- BẢNG MÀU DARK MODE DỊU MẮT (SOFT MATTE FOREST DARK THEME - ANTI-GLARE) ---
-  static Color getBgColor(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF121814) // Nền đen rêu trầm dịu mắt
-        : creamBg;
-  }
+  // --- BẢNG MÀU DARK MODE (tông xanh lá / emerald hiện đại, dịu mắt) ---
+  /// Nền chính (scaffold): đen xám chì ánh xanh nhẹ
+  static const Color darkBg = Color(0xFF121413);
 
-  static Color getCardColor(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF1B241E) // Thẻ xanh rêu trầm chống chói
-        : cardSage;
-  }
+  /// Nền thẻ (card / surface): xám rêu đậm cao cấp
+  static const Color darkCard = Color(0xFF1E2320);
 
-  static Color getInputColor(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF222D25) // Ô nhập liệu rêu mềm
-        : inputSage;
-  }
+  /// Nền ô nhập / ô phụ nằm trên thẻ (sáng hơn card một bậc)
+  static const Color darkInput = Color(0xFF272D29);
 
-  static Color getHeaderColor(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF17211A)
-        : headerGreen;
-  }
+  /// Viền / divider trên nền tối
+  static const Color darkBorder = Color(0xFF2E3530);
 
-  static Color getHeaderTitleColor(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFB2D8B7) // Chữ tiêu đề xanh lá mờ pastel dịu mắt
-        : headerTitleGreen;
-  }
+  /// Màu nhấn thương hiệu (primary / accent): xanh lá sáng
+  static const Color darkAccent = Color(0xFF4ADE80);
 
-  static Color getTextPrimaryColor(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFDCE3DD) // Chữ chính xám ngà dịu, tránh chói lóa
-        : textPrimary;
-  }
+  /// Biến thể đậm hơn của màu nhấn (dùng cho gradient / trạng thái nhấn)
+  static const Color darkAccentDeep = Color(0xFF22C55E);
 
-  static Color getTextSecondaryColor(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF8FA394) // Chữ phụ xanh rêu xám nhẹ
-        : textSecondary;
-  }
+  /// Chữ chính: trắng ngà dịu mắt
+  static const Color darkTextPrimary = Color(0xFFF1F5F9);
 
-  static Color getBrandGreen(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF6BA875) // Màu xanh rêu lá cây mịn lì (Matte Sage) không chói
-        : darkGreen;
-  }
+  /// Chữ phụ / nhãn: xám sáng vừa phải
+  static const Color darkTextSecondary = Color(0xFF94A3B8);
 
-  static Color getIncomeColor(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF48A974) // Thu nhập xanh ngọc bích dịu nhẹ
-        : incomeGreen;
-  }
+  /// Số âm (chi tiêu): đỏ san hô
+  static const Color darkExpense = Color(0xFFF87171);
 
-  static Color getExpenseColor(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFCE5858) // Chi tiêu đỏ hồng đất dịu
-        : expenseRed;
-  }
+  /// Số dương (thu nhập): xanh lá sáng
+  static const Color darkIncome = Color(0xFF4ADE80);
+
+  static bool _isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static Color getBgColor(BuildContext context) =>
+      _isDark(context) ? darkBg : creamBg;
+
+  static Color getCardColor(BuildContext context) =>
+      _isDark(context) ? darkCard : cardSage;
+
+  static Color getInputColor(BuildContext context) =>
+      _isDark(context) ? darkInput : inputSage;
+
+  static Color getBorderColor(BuildContext context) =>
+      _isDark(context) ? darkBorder : const Color(0xFFEEEEEE);
+
+  static Color getDividerColor(BuildContext context) =>
+      _isDark(context) ? darkBorder : dividerColor;
+
+  static Color getHeaderColor(BuildContext context) =>
+      _isDark(context) ? darkCard : headerGreen;
+
+  static Color getHeaderTitleColor(BuildContext context) =>
+      _isDark(context) ? darkTextPrimary : headerTitleGreen;
+
+  static Color getTextPrimaryColor(BuildContext context) =>
+      _isDark(context) ? darkTextPrimary : textPrimary;
+
+  static Color getTextSecondaryColor(BuildContext context) =>
+      _isDark(context) ? darkTextSecondary : textSecondary;
+
+  static Color getTextMutedColor(BuildContext context) =>
+      _isDark(context) ? darkTextSecondary : textMuted;
+
+  static Color getBrandGreen(BuildContext context) =>
+      _isDark(context) ? darkAccent : darkGreen;
+
+  /// Màu chữ/icon đặt trên nền màu thương hiệu.
+  /// Dark mode: nền xanh sáng -> chữ tối để đủ tương phản.
+  static Color getOnBrandColor(BuildContext context) =>
+      _isDark(context) ? darkBg : Colors.white;
+
+  static Color getIncomeColor(BuildContext context) =>
+      _isDark(context) ? darkIncome : incomeGreen;
+
+  static Color getExpenseColor(BuildContext context) =>
+      _isDark(context) ? darkExpense : expenseRed;
 }
 
 class AppTheme {
@@ -110,35 +127,121 @@ class AppTheme {
   }
 
   static ThemeData get darkTheme {
-    return ThemeData(
+    const bg = AppColors.darkBg;
+    const card = AppColors.darkCard;
+    const accent = AppColors.darkAccent;
+    const textP = AppColors.darkTextPrimary;
+    const textS = AppColors.darkTextSecondary;
+
+    final scheme = ColorScheme.fromSeed(
+      brightness: Brightness.dark,
+      seedColor: accent,
+    ).copyWith(
+      primary: accent,
+      onPrimary: bg,
+      secondary: AppColors.darkAccentDeep,
+      onSecondary: bg,
+      surface: card,
+      onSurface: textP,
+      onSurfaceVariant: textS,
+      surfaceContainerHighest: AppColors.darkInput,
+      surfaceContainerHigh: AppColors.darkInput,
+      surfaceContainer: card,
+      surfaceContainerLow: card,
+      surfaceContainerLowest: bg,
+      outline: AppColors.darkBorder,
+      outlineVariant: AppColors.darkBorder,
+      error: AppColors.darkExpense,
+    );
+
+    final base = ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      colorScheme: ColorScheme.fromSeed(
-        brightness: Brightness.dark,
-        seedColor: const Color(0xFF6BA875),
-        primary: const Color(0xFF6BA875),
-        secondary: const Color(0xFF48A974),
-        surface: const Color(0xFF1B241E),
-      ),
-      scaffoldBackgroundColor: const Color(0xFF121814),
-      cardColor: const Color(0xFF1B241E),
+      colorScheme: scheme,
+    );
+
+    return base.copyWith(
+      scaffoldBackgroundColor: bg,
+      canvasColor: bg,
+      cardColor: card,
+      dividerColor: AppColors.darkBorder,
+      textTheme: base.textTheme.apply(bodyColor: textP, displayColor: textP),
+      iconTheme: const IconThemeData(color: textP),
+      cardTheme: const CardThemeData(color: card, surfaceTintColor: Colors.transparent),
+      dividerTheme: const DividerThemeData(color: AppColors.darkBorder),
       dialogTheme: const DialogThemeData(
-        backgroundColor: Color(0xFF1B241E),
+        backgroundColor: card,
+        surfaceTintColor: Colors.transparent,
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: card,
+        surfaceTintColor: Colors.transparent,
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xFF17211A),
-        foregroundColor: Color(0xFFB2D8B7),
+        backgroundColor: bg,
+        foregroundColor: textP,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
       ),
+      bottomAppBarTheme: const BottomAppBarThemeData(
+        color: card,
+        surfaceTintColor: Colors.transparent,
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: accent,
+        foregroundColor: bg,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.darkInput,
+        labelStyle: const TextStyle(color: textS),
+        hintStyle: const TextStyle(color: textS),
+        prefixIconColor: textS,
+        suffixIconColor: textS,
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.darkBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: accent, width: 1.6),
+        ),
+      ),
+      chipTheme: base.chipTheme.copyWith(
+        backgroundColor: card,
+        selectedColor: accent,
+        side: const BorderSide(color: AppColors.darkBorder),
+        labelStyle: const TextStyle(color: textP),
+        secondaryLabelStyle: const TextStyle(color: bg),
+        checkmarkColor: bg,
+      ),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.all(const Color(0xFF6BA875)),
-        trackColor: WidgetStateProperty.all(const Color(0xFF253629)),
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? bg : textS,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? accent
+              : AppColors.darkInput,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? accent
+              : AppColors.darkBorder,
+        ),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: accent,
+        linearTrackColor: AppColors.darkInput,
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: accent),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF6BA875),
-          foregroundColor: const Color(0xFF121814),
+          backgroundColor: accent,
+          foregroundColor: bg,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
@@ -150,8 +253,12 @@ class AppTheme {
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: const Color(0xFF6BA875),
-        contentTextStyle: const TextStyle(color: Color(0xFF121814), fontSize: 13, fontWeight: FontWeight.bold),
+        backgroundColor: accent,
+        contentTextStyle: const TextStyle(
+          color: bg,
+          fontSize: 13,
+          fontWeight: FontWeight.bold,
+        ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
