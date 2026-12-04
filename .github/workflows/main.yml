@@ -40,9 +40,11 @@ jobs:
               printf 'keyAlias=%s\n' "${ANDROID_KEY_ALIAS:-upload}"
               printf 'storeFile=upload-keystore.jks\n'
             } > android/key.properties
+            echo "SIGNING_MODE=release" >> "$GITHUB_ENV"
             echo "Release keystore configured from GitHub Secrets."
           else
-            echo "ANDROID_KEYSTORE_BASE64 not set yet; using debug signing fallback."
+            echo "SIGNING_MODE=debug_fallback" >> "$GITHUB_ENV"
+            echo "::warning::Chưa cấu hình ANDROID_KEYSTORE_BASE64 và ANDROID_STORE_PASSWORD trong GitHub Secrets! APK sẽ dùng khóa tạm và KHÔNG đăng nhập được Google."
           fi
 
       - name: Install dependencies
@@ -50,6 +52,24 @@ jobs:
 
       - name: Build APK
         run: flutter build apk --release --android-skip-build-dependency-validation
+
+      - name: Verify APK Signature & Google Sign-In Status
+        run: |
+          SHA1_LINE=$(keytool -printcert -jarfile build/app/outputs/flutter-apk/app-release.apk | grep -i "SHA1:" | head -n 1 | xargs || true)
+          echo "Built APK $SHA1_LINE"
+          if [ "$SIGNING_MODE" = "release" ]; then
+            {
+              echo "### ✅ APK đã ký bằng Release Keystore chuẩn (Google Sign-In sẵn sàng)"
+              echo "- **Chứng chỉ APK:** \`$SHA1_LINE\`"
+              echo "- Mọi điện thoại tải \`app-release-apk\` bên dưới đều **Đăng nhập Google** và **cài đè bản cập nhật** bình thường."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "### ⚠️ APK chưa có khóa chính thức (Chưa đăng nhập được Google)"
+              echo "- **Chứng chỉ tạm hiện tại:** \`$SHA1_LINE\` (không khớp Firebase)"
+              echo "- **Cách khắc phục:** Chủ repo vào **Settings → Secrets and variables → Actions** thêm 2 biến \`ANDROID_KEYSTORE_BASE64\` và \`ANDROID_STORE_PASSWORD\`, sau đó bấm **Re-run all jobs**."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
