@@ -54,3 +54,4 @@ app.*.map.json
 **/*.keystore
 **/keystore-base64.txt
 **/github-secrets-setup.txt
+**/store-password.txt

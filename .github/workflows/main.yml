@@ -32,19 +32,25 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_STORE_PASSWORD" ]; then
+          CLEAN_PW=$(printf '%s' "$ANDROID_STORE_PASSWORD" | tr -d ' \n\r\t')
+          CLEAN_KPW=$(printf '%s' "${ANDROID_KEY_PASSWORD:-$CLEAN_PW}" | tr -d ' \n\r\t')
+          CLEAN_ALIAS=$(printf '%s' "${ANDROID_KEY_ALIAS:-upload}" | tr -d ' \n\r\t')
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$CLEAN_PW" ]; then
             printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d ' \n\r\t' | base64 --decode > android/app/upload-keystore.jks
+            KS_BYTES=$(wc -c < android/app/upload-keystore.jks | tr -d ' ')
+            echo "Decoded upload-keystore.jks size: ${KS_BYTES} bytes (expected 2744 bytes)"
+            keytool -list -keystore android/app/upload-keystore.jks -storepass "$CLEAN_PW" -alias "$CLEAN_ALIAS"
             {
-              printf 'storePassword=%s\n' "$ANDROID_STORE_PASSWORD"
-              printf 'keyPassword=%s\n' "${ANDROID_KEY_PASSWORD:-$ANDROID_STORE_PASSWORD}"
-              printf 'keyAlias=%s\n' "${ANDROID_KEY_ALIAS:-upload}"
+              printf 'storePassword=%s\n' "$CLEAN_PW"
+              printf 'keyPassword=%s\n' "$CLEAN_KPW"
+              printf 'keyAlias=%s\n' "$CLEAN_ALIAS"
               printf 'storeFile=upload-keystore.jks\n'
             } > android/key.properties
             echo "SIGNING_MODE=release" >> "$GITHUB_ENV"
-            echo "Release keystore configured from GitHub Secrets."
+            echo "Release keystore verified and configured from GitHub Secrets."
           else
             echo "SIGNING_MODE=debug_fallback" >> "$GITHUB_ENV"
-            echo "::warning::Chưa cấu hình ANDROID_KEYSTORE_BASE64 và ANDROID_STORE_PASSWORD trong GitHub Secrets! APK sẽ dùng khóa tạm và KHÔNG đăng nhập được Google."
+            echo "::warning::Chưa cấu hình ANDROID_KEYSTORE_BASE64 và ANDROID_STORE_PASSWORD trong GitHub Secrets!"
           fi
 
       - name: Install dependencies
